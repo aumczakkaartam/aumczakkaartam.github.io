@@ -3,8 +3,8 @@
 //  - Pagina's (html): eerst het netwerk, zodat een nieuwe versie direct binnenkomt;
 //    reageert het netwerk niet binnen 3 seconden, of is er geen verbinding, dan de bewaarde kopie.
 //  - Overige bestanden (iconen, manifest): eerst de bewaarde kopie, op de achtergrond verversen.
-const CACHE = "zakkaart-fa8949e54e19";
-const ASSETS = ["./","./index.html","./manifest.webmanifest","./icons/icon-full-512.png","./icons/icon-full-192.png","./apple-touch-icon.png","./info.html","./manifest-info.webmanifest","./icons/icon-info-512.png","./icons/icon-info-192.png","./apple-touch-icon-info.png","./calculator.html","./manifest-calc.webmanifest","./icons/icon-calc-512.png","./icons/icon-calc-192.png","./apple-touch-icon-calculator.png"];
+const CACHE = "zakkaart-6023dbd679b8";
+const ASSETS = ["./","./index.html","./manifest.webmanifest","./icons/icon-full-512.png","./icons/icon-full-192.png","./apple-touch-icon.png","./info.html","./manifest-info.webmanifest","./icons/icon-info-512.png","./icons/icon-info-192.png","./apple-touch-icon-info.png","./calculator.html","./manifest-calc.webmanifest","./icons/icon-calc-512.png","./icons/icon-calc-192.png","./apple-touch-icon-calculator.png","./fonts/dm-sans-latin-ext-wght-normal.woff2","./fonts/dm-sans-latin-wght-normal.woff2","./fonts/jetbrains-mono-latin-ext-wght-normal.woff2","./fonts/jetbrains-mono-latin-wght-normal.woff2"];
 const NETWORK_TIMEOUT_MS = 3000;
 
 self.addEventListener("install", event => {

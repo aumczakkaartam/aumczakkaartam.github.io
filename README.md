@@ -34,4 +34,4 @@ Stukken die maar in één app horen staan tussen `//#if full,info` (of `!calc`) 
 
 - De apps werken na het eerste bezoek ook zonder internet. Is er wel verbinding, dan komt een nieuwe versie bij het openen vanzelf binnen.
 - Het wachtwoordscherm is een drempel, geen beveiliging: de repo is openbaar en de inhoud staat leesbaar in de bestanden.
-- Kleurcodes van spuitlabels, buisdoppen, bewegwijzering, EPA-categorieën en isolatievormen zijn bewust niet aan de app-stijl aangepast.
+- De lettertypen DM Sans en JetBrains Mono staan in `fonts/` (SIL Open Font License), zodat ze ook offline werken.

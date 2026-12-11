@@ -131,12 +131,6 @@ function zkRank(index, query, sectionId) {
 // COLLAPSIBLE CARD COMPONENT (top-level for state persistence)
 // ============================================================
 
-const ChevronRight = ({ className = "zk-chev" }) => (
-  <svg className={className} viewBox="0 0 8 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M1.5 1.5l5 5-5 5" />
-  </svg>
-);
-
 function Collapse({ title, color = "#fff", children, defaultOpen = false, icon = null }) {
   const [open, setOpen] = useState(defaultOpen);
   const target = useContext(CollapseTargetCtx);
@@ -152,39 +146,84 @@ function Collapse({ title, color = "#fff", children, defaultOpen = false, icon =
       return () => clearTimeout(t);
     }
   }, [target]);
-  const tint = !color || color === "#fff" ? "#8E8E93" : color;
   return (
-    <div ref={elRef} className={"zk-collapse" + (open ? " is-open" : "")}>
-      <button type="button" className="zk-collapse-head" data-collapse-head aria-expanded={open} onClick={() => setOpen(p => !p)}>
-        {icon && (
-          <span className="zk-ic" style={{ background: tint }}>
-            {React.cloneElement(icon, { width: 17, height: 17 })}
-          </span>
-        )}
-        <span className="zk-collapse-title">{title}</span>
-        <ChevronRight />
+    <div ref={elRef} className="zk-collapse" style={{
+      marginBottom: "12px",
+      borderRadius: "12px",
+      overflow: "hidden",
+      border: open ? `1px solid ${color}30` : "1px solid rgba(255,255,255,0.08)",
+      transition: "border-color 0.2s",
+    }}>
+      <button
+        type="button"
+        data-collapse-head
+        aria-expanded={open}
+        onClick={() => setOpen(p => !p)}
+        style={{
+          width: "100%",
+          padding: "13px 16px",
+          background: open ? `${color}10` : "rgba(255,255,255,0.04)",
+          border: "none",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          fontFamily: "'DM Sans', sans-serif",
+          color: "#fff",
+          gap: "8px",
+        }}
+      >
+        <span style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+          {icon && (
+            <span style={{ display: "flex", flexShrink: 0, color: color }}>
+              {React.cloneElement(icon, { width: 15, height: 15 })}
+            </span>
+          )}
+          <span className="zk-collapse-title" style={{
+            fontSize: "13px",
+            fontWeight: 700,
+            textTransform: "uppercase",
+            letterSpacing: "1.5px",
+            color: color,
+            overflowWrap: "anywhere",
+          }}>{title}</span>
+        </span>
+        <span style={{
+          fontSize: "18px",
+          color: "#555",
+          transform: open ? "rotate(90deg)" : "rotate(0deg)",
+          transition: "transform 0.2s ease",
+          flexShrink: 0,
+        }}>›</span>
       </button>
       {open && (
-        <div className="zk-collapse-body">
+        <div style={{ padding: "4px 16px 16px", minWidth: 0 }}>
           {children}
         </div>
       )}
     </div>
   );
 }
-
 // ============================================================
 // SCROLL PICKER COMPONENT (iOS-stijl trommelroller)
 // ============================================================
 
-function ScrollPicker({ items, selectedIndex, onIndexChange, label }) {
+function ScrollPicker({ items, selectedIndex, onIndexChange, accentColor = "#2ECC71", label }) {
   const ref = useRef(null);
-  const itemH = 34;
+  const itemH = 44;
+  const visible = 3;
+  const pad = 1;
   // Onthoudt of de laatste selectedIndex-wijziging van de eigen scroll/tik kwam.
   // Zo niet corrigeren we de scrollpositie NIET tijdens een lopende scrollbeweging
   // van de gebruiker — alleen bij een externe wijziging (bv. de leeftijd die het
   // gewicht automatisch aanpast).
   const isInternalChange = useRef(false);
+
+  const paddedItems = [
+    ...Array(pad).fill({ label: "", isPad: true }),
+    ...items,
+    ...Array(pad).fill({ label: "", isPad: true }),
+  ];
 
   useEffect(() => {
     if (isInternalChange.current) {
@@ -207,23 +246,69 @@ function ScrollPicker({ items, selectedIndex, onIndexChange, label }) {
     }
   };
 
-  // Alle regels hebben dezelfde lettergrootte: tijdens het draaien verspringt er niets.
+  // Alle regels hebben dezelfde lettergrootte, zodat de cijfers niet verspringen tijdens het draaien.
   return (
-    <div className="zk-wheel">
-      <div ref={ref} className="zk-wheel-scroll" onScroll={handleScroll} role="listbox" aria-label={label} tabIndex={0}>
-        {items.map((item, i) => (
-          <div
-            key={i}
-            className="zk-wheel-item"
-            role="option"
-            aria-selected={i === selectedIndex}
-            onClick={() => {
-              isInternalChange.current = true;
-              onIndexChange(i);
-              if (ref.current) ref.current.scrollTop = i * itemH;
-            }}
-          >{item.label}</div>
-        ))}
+    <div style={{ position: "relative", height: itemH * visible, overflow: "hidden", borderRadius: "12px" }}>
+      <div style={{
+        position: "absolute", top: itemH * pad, left: 0, right: 0, height: itemH,
+        background: `${accentColor}18`, border: `1px solid ${accentColor}50`,
+        borderRadius: "10px", pointerEvents: "none", zIndex: 2,
+        boxShadow: `0 0 14px ${accentColor}30, inset 0 0 8px ${accentColor}12`,
+      }} />
+      <div style={{
+        position: "absolute", top: 0, left: 0, right: 0, height: itemH * pad,
+        background: "linear-gradient(to bottom, #0D1117 30%, transparent)",
+        pointerEvents: "none", zIndex: 3,
+      }} />
+      <div style={{
+        position: "absolute", bottom: 0, left: 0, right: 0, height: itemH * pad,
+        background: "linear-gradient(to top, #0D1117 30%, transparent)",
+        pointerEvents: "none", zIndex: 3,
+      }} />
+      <div
+        ref={ref}
+        className="picker-scroll zk-wheel-scroll"
+        onScroll={handleScroll}
+        role="listbox"
+        aria-label={label}
+        tabIndex={0}
+        style={{
+          height: "100%", overflowY: "scroll",
+          scrollSnapType: "y mandatory",
+          WebkitOverflowScrolling: "touch",
+          scrollbarWidth: "none",
+        }}
+      >
+        {paddedItems.map((item, i) => {
+          const realIdx = i - pad;
+          const isSelected = realIdx === selectedIndex;
+          return (
+            <div
+              key={i}
+              role={item.isPad ? undefined : "option"}
+              aria-selected={item.isPad ? undefined : isSelected}
+              onClick={() => {
+                if (item.isPad) return;
+                isInternalChange.current = true;
+                onIndexChange(realIdx);
+                if (ref.current) ref.current.scrollTop = realIdx * itemH;
+              }}
+              style={{
+                height: itemH, display: "flex", alignItems: "center",
+                justifyContent: "center", scrollSnapAlign: "center",
+                cursor: item.isPad ? "default" : "pointer",
+                fontSize: "16px",
+                fontWeight: isSelected ? 700 : 400,
+                color: isSelected ? "#fff" : "#555",
+                fontFamily: "'JetBrains Mono', monospace",
+                textShadow: isSelected ? `0 0 14px ${accentColor}50` : "none",
+                transition: "color 0.12s ease-out, text-shadow 0.12s ease-out",
+              }}
+            >
+              {!item.isPad ? item.label : ""}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -894,7 +979,7 @@ const ABCDE = [
     letter: "A",
     titel: "Airway",
     subtitel: "Luchtweg",
-    kleur: "#FF453A",
+    kleur: "#E74C3C",
     observaties: [
       "Luchtweg vrij en goed gepositioneerd na intubatie?",
       "Correcte plaatsing ETT of supraglottische luchtweg (larynxmasker)",
@@ -914,7 +999,7 @@ const ABCDE = [
     letter: "B",
     titel: "Breathing",
     subtitel: "Ademhaling",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     observaties: [
       "SpO₂ (normaal ≥ 94%)",
       "EtCO₂ (normaal 4,5–5,5 kPa)",
@@ -935,7 +1020,7 @@ const ABCDE = [
     letter: "C",
     titel: "Circulation",
     subtitel: "Circulatie",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     observaties: [
       "Hartfrequentie (normaal 60–100/min) en ritme (ECG)",
       "Bloeddruk (MAP ≥ 65 mmHg gewenst)",
@@ -956,7 +1041,7 @@ const ABCDE = [
     letter: "D",
     titel: "Disability",
     subtitel: "Neurologische status",
-    kleur: "#BF5AF2",
+    kleur: "#9B59B6",
     observaties: [
       "Diepte van anesthesie (bijv. BIS-monitoring, pupilreacties)",
       "Glucose (moet ≥ 4 mmol/L zijn)",
@@ -977,7 +1062,7 @@ const ABCDE = [
     letter: "E",
     titel: "Exposure",
     subtitel: "Expositie & Temperatuur",
-    kleur: "#30D158",
+    kleur: "#27AE60",
     observaties: [
       "Lichaamstemperatuur (moet ≥ 36°C blijven)",
       "Inspectie op bloedingen, drukplekken of positioneringsproblemen",
@@ -1194,7 +1279,7 @@ const BEADEMING = [
 const ROTEM_PROTOCOL = [
   {
     titel: "Fibrinogeen",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     triggers: [
       { criterium: "<strong>FIBTEM A10</strong> &lt; 10 mm", actie: "Fibrinogeen 25 mg/kg" },
       { criterium: "<strong>FIBTEM A10</strong> &lt; 6 mm", actie: "Fibrinogeen 50 mg/kg" },
@@ -1202,23 +1287,23 @@ const ROTEM_PROTOCOL = [
   },
   {
     titel: "Trombocyten",
-    kleur: "#30D158",
+    kleur: "#27AE60",
     triggers: [
       { criterium: "<strong>EXTEM A10</strong> MIN <strong>FIBTEM A10</strong> &lt; 30 mm", actie: "1–2 EH trombocyten" },
     ],
   },
   {
     titel: "Stollingsfactoren",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     triggers: [
-      { criterium: "<strong>FIBTEM A10</strong> &gt; 10 mm <span style='color:#FF453A;font-weight:700'>EN</span> <strong>EXTEM CT</strong> &gt; 80 sec", actie: "10 ml/kg plasma OF 10 IE/kg 4FC" },
+      { criterium: "<strong>FIBTEM A10</strong> &gt; 10 mm <span style='color:#E74C3C;font-weight:700'>EN</span> <strong>EXTEM CT</strong> &gt; 80 sec", actie: "10 ml/kg plasma OF 10 IE/kg 4FC" },
     ],
   },
   {
     titel: "Hyperfibrinolyse",
-    kleur: "#FFD60A",
+    kleur: "#F39C12",
     triggers: [
-      { criterium: "<strong>EXTEM ML</strong> &gt; 15% <span style='color:#FF453A;font-weight:700'>OF</span> <strong>FIBTEM ML</strong> &gt; 15%", actie: "Tranexaminezuur 15 mg/kg" },
+      { criterium: "<strong>EXTEM ML</strong> &gt; 15% <span style='color:#E74C3C;font-weight:700'>OF</span> <strong>FIBTEM ML</strong> &gt; 15%", actie: "Tranexaminezuur 15 mg/kg" },
     ],
   },
 ];
@@ -1226,7 +1311,7 @@ const ROTEM_PROTOCOL = [
 const ROTEM_PARAMETERS = [
   {
     groep: "Stollingsactivatie & polymerisatie",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     params: [
       { acroniem: "CT", naam: "Coagulation Time (r)", beschrijving: "Tijd vanaf teststart tot 2 mm amplitude bereikt is.", unit: "sec" },
       { acroniem: "CFT", naam: "Clot Formation Time (k)", beschrijving: "Tijd tussen 2 mm en 20 mm amplitude.", unit: "sec" },
@@ -1234,7 +1319,7 @@ const ROTEM_PARAMETERS = [
   },
   {
     groep: "Stolselsterkte (clot firmness)",
-    kleur: "#30D158",
+    kleur: "#27AE60",
     params: [
       { acroniem: "MCF", naam: "Maximum Clot Firmness (MA)", beschrijving: "Maximale amplitude bereikt tijdens de test.", unit: "mm" },
       { acroniem: "A5", naam: "Firmness na 5 minuten", beschrijving: "Stolselsterkte 5 min na CT.", unit: "mm" },
@@ -1245,7 +1330,7 @@ const ROTEM_PARAMETERS = [
   },
   {
     groep: "Stolsel-afbraak (lysis)",
-    kleur: "#FFD60A",
+    kleur: "#F39C12",
     params: [
       { acroniem: "ML", naam: "Maximum Lysis", beschrijving: "Max. lysis tijdens run: verschil tussen MCF en laagste amplitude na MCF, als % van MCF.", unit: "%" },
       { acroniem: "LI30", naam: "Lysis Index 30 min", beschrijving: "A/MCF × 100 op CT + 30 min.", unit: "%" },
@@ -1257,12 +1342,12 @@ const ROTEM_PARAMETERS = [
 ];
 
 const ROTEM_TESTS = [
-  { naam: "EXTEM", kleur: "#FF453A", uitleg: "Extrinsiek (weefselfactor). Globale stolling — gevoelig voor factor II, V, VII, X, fibrinogeen & trombocyten." },
-  { naam: "INTEM", kleur: "#0A84FF", uitleg: "Intrinsiek (ellaginezuur). Toont factor VIII, IX, XI, XII + fibrinogeen & trombocyten. Verlengd door heparine." },
-  { naam: "FIBTEM", kleur: "#FF9F0A", uitleg: "EXTEM + cytochalasine D (trombocytenremmer). Isoleert bijdrage van fibrinogeen alleen." },
-  { naam: "HEPTEM", kleur: "#BF5AF2", uitleg: "INTEM + heparinase. Vergelijk met INTEM → effect van heparine zichtbaar maken." },
-  { naam: "APTEM", kleur: "#40C8E0", uitleg: "EXTEM + aprotinine. Vergelijk met EXTEM → bevestigt hyperfibrinolyse." },
-  { naam: "NATEM", kleur: "#8E8E93", uitleg: "Niet-geactiveerd (alleen recalcificatie). Zelden gebruikt." },
+  { naam: "EXTEM", kleur: "#E74C3C", uitleg: "Extrinsiek (weefselfactor). Globale stolling — gevoelig voor factor II, V, VII, X, fibrinogeen & trombocyten." },
+  { naam: "INTEM", kleur: "#3498DB", uitleg: "Intrinsiek (ellaginezuur). Toont factor VIII, IX, XI, XII + fibrinogeen & trombocyten. Verlengd door heparine." },
+  { naam: "FIBTEM", kleur: "#E67E22", uitleg: "EXTEM + cytochalasine D (trombocytenremmer). Isoleert bijdrage van fibrinogeen alleen." },
+  { naam: "HEPTEM", kleur: "#9B59B6", uitleg: "INTEM + heparinase. Vergelijk met INTEM → effect van heparine zichtbaar maken." },
+  { naam: "APTEM", kleur: "#16A085", uitleg: "EXTEM + aprotinine. Vergelijk met EXTEM → bevestigt hyperfibrinolyse." },
+  { naam: "NATEM", kleur: "#7F8C8D", uitleg: "Niet-geactiveerd (alleen recalcificatie). Zelden gebruikt." },
 ];
 
 const ANTISTOLLING_REVERSAL = [
@@ -1306,7 +1391,7 @@ const SBAR = {
 const ROOSTER_GROEPEN = [
   {
     naam: "Dagdienst & varianten",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     codes: [
       { naam: "Dagdienst", vu: "BD", amc: "MD", tijdVU: "7:15–16:45", tijdAMC: "7:30–17:00" },
       { naam: "Dagdienst Flex", vu: "Bf", amc: "Mf", tijdVU: "7:15–16:45", tijdAMC: "7:30–17:00" },
@@ -1322,7 +1407,7 @@ const ROOSTER_GROEPEN = [
   },
   {
     naam: "Tussen / Middag / Avond / Nacht",
-    kleur: "#30D158",
+    kleur: "#27AE60",
     codes: [
       { naam: "Tussendienst", vu: "BT", amc: "MT", tijdVU: "9:30–19:00", tijdAMC: "9:00–18:30" },
       { naam: "Middagdienst", vu: "BM", amc: "—", tijdVU: "12:00–21:30", tijdAMC: "—" },
@@ -1332,7 +1417,7 @@ const ROOSTER_GROEPEN = [
   },
   {
     naam: "Sedatie",
-    kleur: "#FFD60A",
+    kleur: "#F1C40F",
     codes: [
       { naam: "Dagdienst Sedatie", vu: "BS", amc: "MS", tijdVU: "7:30–17:00", tijdAMC: "7:30–17:00" },
       { naam: "Sedatie Flex", vu: "BSf", amc: "MSf", tijdVU: "7:30–17:00", tijdAMC: "7:30–17:00" },
@@ -1346,7 +1431,7 @@ const ROOSTER_GROEPEN = [
   },
   {
     naam: "Simulatie",
-    kleur: "#FF375F",
+    kleur: "#E91E63",
     codes: [
       { naam: "Simulatie dagdienst CRM", vu: "BSIMc", amc: "MSIMc", tijdVU: "7:15–16:45", tijdAMC: "7:30–17:00" },
       { naam: "Simulatie dagdienst Teamz", vu: "BSIMt", amc: "MSIMt", tijdVU: "7:15–16:45", tijdAMC: "7:30–17:00" },
@@ -1356,7 +1441,7 @@ const ROOSTER_GROEPEN = [
   },
   {
     naam: "Stage / Buitenland / Vrij",
-    kleur: "#BF5AF2",
+    kleur: "#8E44AD",
     codes: [
       { naam: "Stage student AM/MBOV etc.", vu: "Stage", amc: "Stage", tijdVU: "7:30–16:00", tijdAMC: "7:30–16:00" },
       { naam: "Vrije Dag", vu: "RV", amc: "RV", tijdVU: "—", tijdAMC: "—" },
@@ -1365,7 +1450,7 @@ const ROOSTER_GROEPEN = [
   },
   {
     naam: "Cursus & overig",
-    kleur: "#8E8E93",
+    kleur: "#7F8C8D",
     codes: [
       { naam: "Cursus algemeen", vu: "BCU(9)", amc: "MCU(9)", tijdVU: "8:00–17:30", tijdAMC: "8:00–17:30" },
       { naam: "ALS cursus", vu: "BALS", amc: "MALS", tijdVU: "7:15–16:45", tijdAMC: "7:30–17:00" },
@@ -1472,7 +1557,7 @@ const KINDER_VOCHT = [
 const KINDER_CHECKLIST = [
   {
     sectie: "Warmte",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     items: [
       { item: "OK opwarmen", tekst: "Uur van tevoren opwarmen: neonaat 27 °C, anders 24 °C. OK 7 en 8 max 25 °C (problemen met röntgenbuis-calibratie)." },
       { item: "Bairhugger", tekst: "<3 mnd neomatras · >3 mnd underbody (géén lowerbody)." },
@@ -1484,7 +1569,7 @@ const KINDER_CHECKLIST = [
   },
   {
     sectie: "Toestel en monitor",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     items: [
       { item: "Ventilatieslangen", tekst: "≤10 kg: neo-slangen — controleer of slangen lang genoeg zijn om patiënt te bereiken (m.n. buitenlocaties). Filters (volwassen) direct aan expiratie- én inspiratiekant van toestel; géén filter bij patiënt, alleen HumidVent voor tube 3 en 3,5. >10 kg: volwassen slangen, evt. kleine ballon <25 kg." },
       { item: "Filter", tekst: "<4 kg: HumidVent op orale tube 3 en 3,5 = GEEN bacteriefilter, dus daarna slangen vervangen. 4–8 kg: evt. groene filter. >8 kg: kinderfilter (blauw)." },
@@ -1497,7 +1582,7 @@ const KINDER_CHECKLIST = [
   },
   {
     sectie: "Materialen",
-    kleur: "#40C8E0",
+    kleur: "#16A085",
     items: [
       { item: "Tube", tekst: "Tubemaat: leeftijd/4 + 4. Maat groter én kleiner op OK." },
       { item: "Guedel", tekst: "Meet kaakkopje → mondhoek (ook lengte laryngoscoopblad)." },
@@ -1509,7 +1594,7 @@ const KINDER_CHECKLIST = [
   },
   {
     sectie: "Medicatie",
-    kleur: "#FFD60A",
+    kleur: "#F5C518",
     items: [
       { item: "Dosering", tekst: "Afhankelijk van gewicht (indicatie: 2,5 × leeftijd + 8) bepaal je het spuitvolume. Gebruik kleine spuiten (zo nodig mantoux), géén verdunningen van medicatie. Andere concentratie van standaardmedicatie alleen in overleg én dubbelcheck met anesthesioloog." },
       { item: "Vocht", tekst: "Gebruik volumetrische pomp of spuitpomp bij vochttoediening. Denk aan Glucose 10% bij kinderen <1 jaar (i.o. anesthesioloog). Glucose 10% in zijvakje van de kinderkar." },
@@ -1517,7 +1602,7 @@ const KINDER_CHECKLIST = [
   },
   {
     sectie: "Beleid",
-    kleur: "#BF5AF2",
+    kleur: "#9B59B6",
     items: [
       { item: "Pre-OK overleg", tekst: "Overleg pre-OK plan van aanpak en benodigde materialen met anesthesioloog, zodat je niet meer van de OK af hoeft." },
       { item: "Dagcentrum", tekst: "Op dagcentrum is minder materiaal beschikbaar en zijn weinig volumetrische pompen aanwezig — zorg pre-OK voor genoeg spullen." },
@@ -1643,7 +1728,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Hypoxie",
     categorie: "H",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     acties: [
       "Beoordeel EtO₂, loop verbindingen na",
       "Luister naar ademgeruis: beiderzijds? Bijgeluiden?",
@@ -1654,7 +1739,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Hypovolemie",
     categorie: "H",
-    kleur: "#FF453A",
+    kleur: "#E74C3C",
     acties: [
       "Stop de bloeding",
       "Geef vochtbolus i.v. (kristalloïden/colloïden), grote i.v.-toegang",
@@ -1665,7 +1750,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Hyperkaliëmie",
     categorie: "H",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     acties: [
       "Geef 30 ml calciumgluconaat 10% i.v.",
       "Geef 10 IE insuline i.v. + 25 g glucose (50 ml 50% of 125 ml 20% of 250 ml 10%)",
@@ -1674,7 +1759,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Hypokaliëmie",
     categorie: "H",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     acties: [
       "Geef 20 mmol KCl i.v. in 10 min via perfusor",
       "Gevolgd door 10 mmol in 10 min (i.c.m. magnesiumsulfaat 2 g i.v.)",
@@ -1683,7 +1768,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Hypoglycemie",
     categorie: "H",
-    kleur: "#FFD60A",
+    kleur: "#F39C12",
     acties: [
       "Geef 100 ml glucose 20% i.v. (medicatiekast verkoever), herhaal zo nodig",
       "Monitor glucose",
@@ -1692,7 +1777,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Hypocalciëmie",
     categorie: "H",
-    kleur: "#FFD60A",
+    kleur: "#F39C12",
     acties: [
       "Geef 30 ml calciumgluconaat 10% i.v. in 3–5 min",
     ],
@@ -1700,7 +1785,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Hypomagnesiëmie",
     categorie: "H",
-    kleur: "#FFD60A",
+    kleur: "#F39C12",
     acties: [
       "Geef magnesiumsulfaat 2 g i.v.",
     ],
@@ -1708,7 +1793,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Hypothermie",
     categorie: "H",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     acties: [
       "Meet temperatuur centraal",
       "Ontdoe patiënt van natte kleding/lakens",
@@ -1721,7 +1806,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Hyperthermie",
     categorie: "H",
-    kleur: "#FF453A",
+    kleur: "#E74C3C",
     acties: [
       "Ontdoe patiënt van kleding/lakens",
       "Koelen met koude i.v.-vloeistoffen",
@@ -1733,7 +1818,7 @@ const VIER_H_VIER_T = [
   {
     titel: "(Trombo)embolie — Coronairocclusie",
     categorie: "T",
-    kleur: "#BF5AF2",
+    kleur: "#9B59B6",
     acties: [
       "Overweeg TEE/TTE en hartkatheterisatie",
       "Cardiologie: sein *59570",
@@ -1742,7 +1827,7 @@ const VIER_H_VIER_T = [
   {
     titel: "(Trombo)embolie — Longembolie",
     categorie: "T",
-    kleur: "#BF5AF2",
+    kleur: "#9B59B6",
     acties: [
       "Overweeg 50 mg alteplase i.v. bolus",
       "Indien voldoende effect: overweeg herhalen na 15 min",
@@ -1752,7 +1837,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Tamponade",
     categorie: "T",
-    kleur: "#BF5AF2",
+    kleur: "#8E44AD",
     acties: [
       "Verricht TEE/TTE ter uitsluiting",
       "Overweeg thoracotomie met pericardiotomie",
@@ -1762,7 +1847,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Toxinen / Intoxicatie",
     categorie: "T",
-    kleur: "#FF453A",
+    kleur: "#C0392B",
     acties: [
       "Onderzoek medicatiefout",
       "Controleer inhoud en dosering infuus, pomp, damp en gegeven ampullen",
@@ -1773,7 +1858,7 @@ const VIER_H_VIER_T = [
   {
     titel: "Tensie (spannings)pneumothorax",
     categorie: "T",
-    kleur: "#FF453A",
+    kleur: "#E74C3C",
     acties: [
       "Spoeddecompressie",
     ],
@@ -1878,7 +1963,7 @@ const ISOLATIE_VOETNOTEN = [
 const PERSONEEL_GROEPEN = [
   {
     titel: "Dienstseinen (alle specialismen)",
-    kleur: "#FF453A",
+    kleur: "#C0392B",
     items: [
       { naam: "Anesthesie, jongste", nummer: "s 59337 / s 59397" },
       { naam: "Apotheek", nummer: "s 59844 / s 63824" },
@@ -1946,7 +2031,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "Anesthesiologie — diensten & coördinatie",
-    kleur: "#0A84FF",
+    kleur: "#2980B9",
     items: [
       { naam: "Alg. OK coördinatie", nummer: "sein 59662" },
       { naam: "APS sein", nummer: "sein 59710 / tel 63040" },
@@ -2011,7 +2096,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "AMC — Dienstseinen SAM",
-    kleur: "#BF5AF2",
+    kleur: "#8E44AD",
     items: [
       { naam: "Dd Anesthesioloog", nummer: "58332" },
       { naam: "Dd Bacterioloog", nummer: "59530" },
@@ -2059,7 +2144,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "AMC — Algemeen",
-    kleur: "#40C8E0",
+    kleur: "#16A085",
     items: [
       { naam: "Ambulance", nummer: "088-129755" },
       { naam: "Beddencoörd. Kinderen", nummer: "29177" },
@@ -2099,7 +2184,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "AMC — Functie-afdelingen",
-    kleur: "#40C8E0",
+    kleur: "#16A085",
     items: [
       { naam: "Baclab", nummer: "sein 59144 / tel 63026" },
       { naam: "Bloedbank", nummer: "62526" },
@@ -2120,7 +2205,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "AMC — Verpleegafdelingen",
-    kleur: "#8E8E93",
+    kleur: "#2C3E50",
     items: [
       { naam: "Verpleegafdelingen — algemeen", nummer: "62848" },
       { naam: "ICU1 = medium care", nummer: "62865 / 62803" },
@@ -2182,7 +2267,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "AMC — OK's, poli & pijn",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     items: [
       { naam: "OK Anesthesiologie", nummer: "775 + OK-nr + 30" },
       { naam: "OK TD", nummer: "*58441" },
@@ -2238,7 +2323,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "AMC — Röntgen & radiodiagnostiek",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     items: [
       { naam: "Afsprakenbureau", nummer: "65765" },
       { naam: "Angiokamer", nummer: "62701" },
@@ -2278,7 +2363,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "AMC — Dagcentrum",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     items: [
       { naam: "Administratie DC", nummer: "tel 64078 / sein 65061" },
       { naam: "Angiokamer (DC)", nummer: "sein *58192" },
@@ -2371,7 +2456,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "AMC — Endoscopie",
-    kleur: "#63E6E2",
+    kleur: "#1ABC9C",
     items: [
       { naam: "Endoscopie balie", nummer: "24302 / t.64302" },
       { naam: "Endoscopie uitslaapkamer", nummer: "62506" },
@@ -2379,7 +2464,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "KNO / Hoofd-halschirurgie",
-    kleur: "#BF5AF2",
+    kleur: "#9B59B6",
     items: [
       { naam: "Consulent KNO Kliniek VUmc", nummer: "61035" },
       { naam: "Dienstdoende AIOS KNO SEH (overdag) VUmc", nummer: "61364" },
@@ -2406,7 +2491,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "VUmc — Intensive Care, poli & pijn",
-    kleur: "#0A84FF",
+    kleur: "#2980B9",
     items: [
       { naam: "Locatiegebonden tracer IC7B", nummer: "61957" },
       { naam: "Locatiegebonden tracer MC", nummer: "61276" },
@@ -2433,7 +2518,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "VUmc — Operatiekamers",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     items: [
       { naam: "OK 1 (6A)", nummer: "44548 / 45332" },
       { naam: "OK 2 (6A)", nummer: "44544 / 47087" },
@@ -2466,7 +2551,7 @@ const PERSONEEL_GROEPEN = [
   },
   {
     titel: "VUmc — Belangrijke nummers",
-    kleur: "#FF453A",
+    kleur: "#E74C3C",
     items: [
       { naam: "Reanimatie", nummer: "44000" },
       { naam: "Meldkamer", nummer: "44661 / 44330" },
@@ -2698,17 +2783,17 @@ const ARTS_ASSISTENTEN_TRACERS = [
 PERSONEEL_GROEPEN.push(
   {
     titel: "Anesthesiologen (kort/tracer)",
-    kleur: "#0A84FF",
+    kleur: "#2980B9",
     items: ANESTHESIOLOGEN_TRACERS,
   },
   {
     titel: "Arts-assistenten Anesthesiologie (kort/tracer)",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     items: ARTS_ASSISTENTEN_TRACERS,
   },
   {
     titel: "AMC — Verpleegafdelingen (letter-codes)",
-    kleur: "#8E8E93",
+    kleur: "#2C3E50",
     items: [
       { naam: "A01 — Hemodialyse kinderen/volwassenen", nummer: "62066 / 66077" },
       { naam: "A01 — Dagbehandeling Huid", nummer: "64438" },
@@ -2754,7 +2839,7 @@ PERSONEEL_GROEPEN.push(
   },
   {
     titel: "OK-organisatie — planning, reanimatie, perfusie & urologie",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     items: [
       { naam: "Balie OK (adm. planning)", nummer: "68373" },
       { naam: "Balie OK 2", nummer: "—" },
@@ -2769,7 +2854,7 @@ PERSONEEL_GROEPEN.push(
   },
   {
     titel: "OK-organisatie — diversen OK, kleedkamer & OK-seinen",
-    kleur: "#40C8E0",
+    kleur: "#16A085",
     items: [
       { naam: "Hago (afdelingshulp)", nummer: "67522 / 59230" },
       { naam: "HAL ingang OK D + E", nummer: "77629 / 59398" },
@@ -2795,7 +2880,7 @@ PERSONEEL_GROEPEN.push(
   },
   {
     titel: "OK-organisatie — secretariaten",
-    kleur: "#FF453A",
+    kleur: "#C0392B",
     items: [
       { naam: "Secretariaat ANS", nummer: "62533" },
       { naam: "Secretariaat CTC", nummer: "60219 / 63633" },
@@ -2818,7 +2903,7 @@ PERSONEEL_GROEPEN.push(
   },
   {
     titel: "AMC — Poliklinieken (algemeen)",
-    kleur: "#FFD60A",
+    kleur: "#F39C12",
     items: [
       { naam: "Anaesthesie (poli)", nummer: "61898" },
       { naam: "CAP/URO (poli)", nummer: "62714" },
@@ -2841,7 +2926,7 @@ PERSONEEL_GROEPEN.push(
   },
   {
     titel: "OK-organisatie — planners",
-    kleur: "#BF5AF2",
+    kleur: "#9B59B6",
     items: [
       { naam: "Planner ANGIO", nummer: "58192" },
       { naam: "Planner CAP", nummer: "64617 / 64261" },
@@ -2872,7 +2957,7 @@ PERSONEEL_GROEPEN.push(
   },
   {
     titel: "AMC — Diversen buitengebied, lab & SEH",
-    kleur: "#8E8E93",
+    kleur: "#7F8C8D",
     items: [
       { naam: "Apotheek (buitengebied)", nummer: "62211 / 29481" },
       { naam: "Audiologie (buitengebied)", nummer: "59844 / 63824" },
@@ -3020,50 +3105,50 @@ const KINDER_ANTIEMETICA = [
 
 // Beademingskapje (masker) maten op basis van leeftijd
 const MASKER_MATEN = [
-  { leeftijdMin: 0, leeftijdMax: 0, label: "Prematuur/Neonaat", maat: "0", kleur: "#FF453A" },
-  { leeftijdMin: 0, leeftijdMax: 0.5, label: "0–6 maanden", maat: "1", kleur: "#FF9F0A" },
-  { leeftijdMin: 0.5, leeftijdMax: 3, label: "6 mnd – 3 jaar", maat: "2", kleur: "#FFD60A" },
-  { leeftijdMin: 3, leeftijdMax: 6, label: "3–6 jaar", maat: "2–3", kleur: "#30D158" },
-  { leeftijdMin: 6, leeftijdMax: 12, label: "6–12 jaar", maat: "3–4", kleur: "#0A84FF" },
-  { leeftijdMin: 12, leeftijdMax: 99, label: ">12 jaar", maat: "4–5", kleur: "#BF5AF2" },
+  { leeftijdMin: 0, leeftijdMax: 0, label: "Prematuur/Neonaat", maat: "0", kleur: "#E74C3C" },
+  { leeftijdMin: 0, leeftijdMax: 0.5, label: "0–6 maanden", maat: "1", kleur: "#E67E22" },
+  { leeftijdMin: 0.5, leeftijdMax: 3, label: "6 mnd – 3 jaar", maat: "2", kleur: "#F39C12" },
+  { leeftijdMin: 3, leeftijdMax: 6, label: "3–6 jaar", maat: "2–3", kleur: "#2ECC71" },
+  { leeftijdMin: 6, leeftijdMax: 12, label: "6–12 jaar", maat: "3–4", kleur: "#3498DB" },
+  { leeftijdMin: 12, leeftijdMax: 99, label: ">12 jaar", maat: "4–5", kleur: "#9B59B6" },
 ];
 
 // LMA (Laryngeal Mask Airway) maten op basis van leeftijd/gewicht
 const LMA_MATEN = [
-  { leeftijdMin: 0, leeftijdMax: 0.5, label: "< 5 kg / neonaat", maat: "1", maxVol: "4 ml", kleur: "#FF453A" },
-  { leeftijdMin: 0.5, leeftijdMax: 1, label: "5–10 kg / infant", maat: "1½", maxVol: "7 ml", kleur: "#FF9F0A" },
-  { leeftijdMin: 1, leeftijdMax: 5, label: "10–20 kg / 1–5 jaar", maat: "2", maxVol: "10 ml", kleur: "#FFD60A" },
-  { leeftijdMin: 5, leeftijdMax: 8, label: "20–30 kg / 5–8 jaar", maat: "2½", maxVol: "14 ml", kleur: "#30D158" },
-  { leeftijdMin: 8, leeftijdMax: 12, label: "30–50 kg / 8–12 jaar", maat: "3", maxVol: "20 ml", kleur: "#0A84FF" },
-  { leeftijdMin: 12, leeftijdMax: 99, label: "50–70 kg / volwassene", maat: "4", maxVol: "30 ml", kleur: "#BF5AF2" },
+  { leeftijdMin: 0, leeftijdMax: 0.5, label: "< 5 kg / neonaat", maat: "1", maxVol: "4 ml", kleur: "#E74C3C" },
+  { leeftijdMin: 0.5, leeftijdMax: 1, label: "5–10 kg / infant", maat: "1½", maxVol: "7 ml", kleur: "#E67E22" },
+  { leeftijdMin: 1, leeftijdMax: 5, label: "10–20 kg / 1–5 jaar", maat: "2", maxVol: "10 ml", kleur: "#F39C12" },
+  { leeftijdMin: 5, leeftijdMax: 8, label: "20–30 kg / 5–8 jaar", maat: "2½", maxVol: "14 ml", kleur: "#2ECC71" },
+  { leeftijdMin: 8, leeftijdMax: 12, label: "30–50 kg / 8–12 jaar", maat: "3", maxVol: "20 ml", kleur: "#3498DB" },
+  { leeftijdMin: 12, leeftijdMax: 99, label: "50–70 kg / volwassene", maat: "4", maxVol: "30 ml", kleur: "#9B59B6" },
 ];
 
 // Dermatomen — landmarks voor klinische oriëntatie
 const DERMATOOM_LANDMARKS = [
-  { niveau: "C2–C3", landmark: "Achterhoofd, nek", kleur: "#FF453A" },
-  { niveau: "C3–C4", landmark: "Schouder (supraclaviculair)", kleur: "#FF453A" },
-  { niveau: "C5–C6", landmark: "Laterale bovenarm, duim", kleur: "#FF9F0A" },
-  { niveau: "C7", landmark: "Middelvinger", kleur: "#FF9F0A" },
-  { niveau: "C8–T1", landmark: "Pink, mediale onderarm", kleur: "#FF9F0A" },
-  { niveau: "T2", landmark: "Axilla (oksel)", kleur: "#FFD60A" },
-  { niveau: "T4", landmark: "Tepellijn", kleur: "#FFD60A" },
-  { niveau: "T6", landmark: "Processus xiphoideus", kleur: "#FFD60A" },
-  { niveau: "T10", landmark: "Navel", kleur: "#30D158" },
-  { niveau: "T12", landmark: "Lies (inguinaal)", kleur: "#30D158" },
-  { niveau: "L1", landmark: "Bovenbeen (iliohypogastrisch)", kleur: "#0A84FF" },
-  { niveau: "L2–L3", landmark: "Voorzijde bovenbeen", kleur: "#0A84FF" },
-  { niveau: "L3–L4", landmark: "Knie, mediale onderbeen", kleur: "#0A84FF" },
-  { niveau: "L4–L5", landmark: "Laterale onderbeen, voetrug", kleur: "#BF5AF2" },
-  { niveau: "L5–S1", landmark: "Laterale voet, kleine teen", kleur: "#BF5AF2" },
-  { niveau: "S1–S2", landmark: "Voetzool, achterzijde been", kleur: "#BF5AF2" },
-  { niveau: "S2–S4", landmark: "Perineaal (zadelvorm)", kleur: "#BF5AF2" },
+  { niveau: "C2–C3", landmark: "Achterhoofd, nek", kleur: "#E74C3C" },
+  { niveau: "C3–C4", landmark: "Schouder (supraclaviculair)", kleur: "#E74C3C" },
+  { niveau: "C5–C6", landmark: "Laterale bovenarm, duim", kleur: "#E67E22" },
+  { niveau: "C7", landmark: "Middelvinger", kleur: "#E67E22" },
+  { niveau: "C8–T1", landmark: "Pink, mediale onderarm", kleur: "#E67E22" },
+  { niveau: "T2", landmark: "Axilla (oksel)", kleur: "#F39C12" },
+  { niveau: "T4", landmark: "Tepellijn", kleur: "#F39C12" },
+  { niveau: "T6", landmark: "Processus xiphoideus", kleur: "#F39C12" },
+  { niveau: "T10", landmark: "Navel", kleur: "#2ECC71" },
+  { niveau: "T12", landmark: "Lies (inguinaal)", kleur: "#2ECC71" },
+  { niveau: "L1", landmark: "Bovenbeen (iliohypogastrisch)", kleur: "#3498DB" },
+  { niveau: "L2–L3", landmark: "Voorzijde bovenbeen", kleur: "#3498DB" },
+  { niveau: "L3–L4", landmark: "Knie, mediale onderbeen", kleur: "#3498DB" },
+  { niveau: "L4–L5", landmark: "Laterale onderbeen, voetrug", kleur: "#9B59B6" },
+  { niveau: "L5–S1", landmark: "Laterale voet, kleine teen", kleur: "#9B59B6" },
+  { niveau: "S1–S2", landmark: "Voetzool, achterzijde been", kleur: "#9B59B6" },
+  { niveau: "S2–S4", landmark: "Perineaal (zadelvorm)", kleur: "#8E44AD" },
 ];
 
 // Veelgebruikte zenuwblokkades met dermatoomgebied
 const ZENUWBLOKKADES = [
   {
     categorie: "Bovenste extremiteit",
-    kleur: "#FF9F0A",
+    kleur: "#E67E22",
     blokkades: [
       { naam: "Interscalenair blok", zenuw: "Plexus brachialis (C5–C7)", gebied: "Schouder, proximale bovenarm", dermatomen: "C5–C7", tip: "Let op n. phrenicus uitval (diafragma)" },
       { naam: "Supraclaviculair blok", zenuw: "Plexus brachialis", gebied: "Gehele arm vanaf schouder", dermatomen: "C5–T1", tip: "Risico pneumothorax" },
@@ -3073,7 +3158,7 @@ const ZENUWBLOKKADES = [
   },
   {
     categorie: "Thorax & abdomen",
-    kleur: "#FFD60A",
+    kleur: "#F39C12",
     blokkades: [
       { naam: "Thoracale epiduraal", zenuw: "Spinale zenuwen", gebied: "Thorax en bovenbuik", dermatomen: "T2–T12 (afhankelijk van niveau)", tip: "Segmentaal, bilateraal" },
       { naam: "Paravertebraal blok", zenuw: "Spinale zenuw (unilateraal)", gebied: "Eénzijdig thoraxwand", dermatomen: "Per niveau T1–L2", tip: "Alternatief voor epiduraal" },
@@ -3083,7 +3168,7 @@ const ZENUWBLOKKADES = [
   },
   {
     categorie: "Onderste extremiteit",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     blokkades: [
       { naam: "Femoralis blok", zenuw: "N. femoralis (L2–L4)", gebied: "Voorzijde bovenbeen, knie", dermatomen: "L2–L4", tip: "Goed voor knieoperaties" },
       { naam: "Adductorkanaal blok", zenuw: "N. saphenus", gebied: "Mediale onderbeen, knie", dermatomen: "L3–L4", tip: "Spaart quadriceps (mobilisatie)" },
@@ -3093,7 +3178,7 @@ const ZENUWBLOKKADES = [
   },
   {
     categorie: "Neuraxiaal",
-    kleur: "#BF5AF2",
+    kleur: "#9B59B6",
     blokkades: [
       { naam: "Spinaal (sub-arachnoïdaal)", zenuw: "Cauda equina / spinale zenuwen", gebied: "Afhankelijk van niveau en bariteit", dermatomen: "Variabel, vaak T6–S5", tip: "Snelle onset, beperkte duur" },
       { naam: "Lumbale epiduraal", zenuw: "Spinale zenuwen", gebied: "Onderbuik, bekken, benen", dermatomen: "T10–S5", tip: "Titreerbaar, katheter mogelijk" },
@@ -3106,7 +3191,7 @@ const ZENUWBLOKKADES = [
 const VAATSTELSEL = [
   {
     categorie: "Arterieel — hoofd/hals",
-    kleur: "#FF453A",
+    kleur: "#E74C3C",
     vaten: [
       { naam: "A. carotis communis", vertakking: "→ A. carotis interna + externa", klinisch: "Pulsatie palpabel in hals" },
       { naam: "A. vertebralis", vertakking: "→ A. basilaris", klinisch: "Posterieure cerebrale circulatie" },
@@ -3114,7 +3199,7 @@ const VAATSTELSEL = [
   },
   {
     categorie: "Arterieel — bovenste extremiteit",
-    kleur: "#FF453A",
+    kleur: "#E74C3C",
     vaten: [
       { naam: "A. subclavia", vertakking: "→ A. axillaris", klinisch: "Oorsprong plexus brachialis-blokkades" },
       { naam: "A. brachialis", vertakking: "→ A. radialis + A. ulnaris", klinisch: "Bloeddruk meten, arterielijnen" },
@@ -3123,7 +3208,7 @@ const VAATSTELSEL = [
   },
   {
     categorie: "Arterieel — romp",
-    kleur: "#FF453A",
+    kleur: "#E74C3C",
     vaten: [
       { naam: "Aorta", vertakking: "→ Truncus coeliacus, A. mesenterica sup/inf", klinisch: "Centraal, aneurysma screening" },
       { naam: "A. iliaca communis", vertakking: "→ A. iliaca interna + externa", klinisch: "Overgang naar bekken en been" },
@@ -3131,7 +3216,7 @@ const VAATSTELSEL = [
   },
   {
     categorie: "Arterieel — onderste extremiteit",
-    kleur: "#FF453A",
+    kleur: "#E74C3C",
     vaten: [
       { naam: "A. femoralis", vertakking: "→ A. profunda femoris", klinisch: "Arterielijnen, Seldinger, palpatie lies" },
       { naam: "A. poplitea", vertakking: "→ A. tibialis anterior + posterior", klinisch: "Achter knie, palpatie" },
@@ -3141,7 +3226,7 @@ const VAATSTELSEL = [
   },
   {
     categorie: "Veneus — centraal",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     vaten: [
       { naam: "V. jugularis interna", vertakking: "→ V. brachiocephalica", klinisch: "CVC-lijn, echogeleide punctie" },
       { naam: "V. subclavia", vertakking: "→ V. brachiocephalica", klinisch: "CVC-lijn, infraclaviculair" },
@@ -3152,7 +3237,7 @@ const VAATSTELSEL = [
   },
   {
     categorie: "Veneus — perifeer (arm)",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     vaten: [
       { naam: "V. cephalica", vertakking: "Lateraal arm → V. axillaris", klinisch: "Perifeer infuus, lateraal" },
       { naam: "V. basilica", vertakking: "Mediaal arm → V. brachialis", klinisch: "PICC-lijn, mediaal" },
@@ -3161,7 +3246,7 @@ const VAATSTELSEL = [
   },
   {
     categorie: "Veneus — onderste extremiteit",
-    kleur: "#0A84FF",
+    kleur: "#3498DB",
     vaten: [
       { naam: "V. saphena magna", vertakking: "Mediaal been → V. femoralis", klinisch: "Noodtoegang enkel (cutdown)" },
       { naam: "V. saphena parva", vertakking: "Lateraal → V. poplitea", klinisch: "Achterzijde onderbeen" },
@@ -3187,7 +3272,7 @@ const IMG_VUMC_CAMPUS = __IMG("vumc-campus.jpg");
 PERSONEEL_GROEPEN.push(
   {
     titel: "Cardiochirurgie — diensten",
-    kleur: "#FF453A",
+    kleur: "#C0392B",
     items: [
       { naam: "Cardiochirurgie coördinator", nummer: "28683" },
       { naam: "Regelsein Cardio", nummer: "64617" },
@@ -3195,7 +3280,7 @@ PERSONEEL_GROEPEN.push(
   },
   {
     titel: "Orthopedie & Oogheelkunde — diensten",
-    kleur: "#0A84FF",
+    kleur: "#2980B9",
     items: [
       { naam: "Dienstdoende assistent ORT", nummer: "81 59306" },
       { naam: "Oogheelkunde — dienstdoende (housephys.)", nummer: "29543" },
@@ -3332,40 +3417,40 @@ const Icons = {
 };
 
 const ALL_SECTIONS = [
-  { id: "nood", label: "Nood", icon: Icons.alert, color: "#FF453A" },
-  { id: "tel", label: "Telefoonnummers", icon: Icons.phone, color: "#30D158" },
-  { id: "ok", label: "OK's", icon: Icons.map, color: "#40C8E0" },
-  { id: "abcde", label: "ABCDE", icon: Icons.heart, color: "#FF453A" },
-  { id: "medicatie", label: "Medicatie", icon: Icons.pill, color: "#FF9F0A" },
-  { id: "checks", label: "Checks", icon: Icons.clipboard, color: "#30D158" },
-  { id: "bloedgas", label: "Bloedgas", icon: Icons.wind, color: "#0A84FF" },
-  { id: "kinder", label: "Kinderen", icon: Icons.baby, color: "#40C8E0" },
-  { id: "als", label: "ALS", icon: Icons.zap, color: "#FF9F0A" },
-  { id: "spoed", label: "Noodknop", icon: Icons.alert, color: "#FF375F" },
-  { id: "team", label: "Team", icon: Icons.users, color: "#0A84FF" },
-  { id: "epas", label: "EPA's", icon: Icons.book, color: "#5E5CE6" },
-  { id: "isolatie", label: "Isolatie", icon: Icons.biohazard, color: "#FF9F0A" },
-  { id: "personeel", label: "Interne lijst", icon: Icons.users, color: "#8E8E93" },
-  { id: "calculator", label: "Calculator", icon: Icons.calc, color: "#30D158" },
-  { id: "dermatomen", label: "Dermatomen", icon: Icons.anatomy, color: "#BF5AF2" },
-  { id: "vaatstelsel", label: "Vaatstelsel", icon: Icons.heart, color: "#FF453A" },
-  { id: "plattegrond", label: "Plattegrond", icon: Icons.map, color: "#0A84FF" },
-  { id: "buizen", label: "Buizen", icon: Icons.tube, color: "#FF453A" },
-  { id: "ecg", label: "ECG", icon: Icons.heart, color: "#FF375F" },
-  { id: "rooster", label: "Rooster", icon: Icons.calendar, color: "#FF453A" },
-  { id: "cardio", label: "Cardio", icon: Icons.heart, color: "#FF453A" },
+  { id: "nood", label: "Nood", icon: Icons.alert, color: "#E74C3C" },
+  { id: "tel", label: "Telefoonnummers", icon: Icons.phone, color: "#2980B9" },
+  { id: "ok", label: "OK's", icon: Icons.map, color: "#16A085" },
+  { id: "abcde", label: "ABCDE", icon: Icons.heart, color: "#E74C3C" },
+  { id: "medicatie", label: "Medicatie", icon: Icons.pill, color: "#E67E22" },
+  { id: "checks", label: "Checks", icon: Icons.clipboard, color: "#2ECC71" },
+  { id: "bloedgas", label: "Bloedgas", icon: Icons.wind, color: "#3498DB" },
+  { id: "kinder", label: "Kinderen", icon: Icons.baby, color: "#F39C12" },
+  { id: "als", label: "ALS", icon: Icons.zap, color: "#C0392B" },
+  { id: "spoed", label: "Noodknop", icon: Icons.alert, color: "#E74C3C" },
+  { id: "team", label: "Team", icon: Icons.users, color: "#2C3E50" },
+  { id: "epas", label: "EPA's", icon: Icons.book, color: "#1ABC9C" },
+  { id: "isolatie", label: "Isolatie", icon: Icons.biohazard, color: "#E67E22" },
+  { id: "personeel", label: "Interne lijst", icon: Icons.search, color: "#8E44AD" },
+  { id: "calculator", label: "Calculator", icon: Icons.calc, color: "#2ECC71" },
+  { id: "dermatomen", label: "Dermatomen", icon: Icons.anatomy, color: "#E67E22" },
+  { id: "vaatstelsel", label: "Vaatstelsel", icon: Icons.heart, color: "#E74C3C" },
+  { id: "plattegrond", label: "Plattegrond", icon: Icons.map, color: "#16A085" },
+  { id: "buizen", label: "Buizen", icon: Icons.tube, color: "#E74C3C" },
+  { id: "ecg", label: "ECG", icon: Icons.heart, color: "#E74C3C" },
+  { id: "rooster", label: "Rooster", icon: Icons.calendar, color: "#9B59B6" },
+  { id: "cardio", label: "Cardio", icon: Icons.heart, color: "#C0392B" },
 ];
 
 // Logische groepering van de tabbladen voor het startscherm
 const ALL_SECTION_GROUPS = [
-  { titel: "Acute zorg", kleur: "#FF453A", ids: ["abcde", "als", "spoed"] },
-  { titel: "Medicatie & rekenen", kleur: "#FF9F0A", ids: ["medicatie", "calculator"] },
-  { titel: "Specialismes", kleur: "#FF453A", ids: ["kinder", "cardio"] },
-  { titel: "Checks & overdracht", kleur: "#30D158", ids: ["checks"] },
-  { titel: "Metingen", kleur: "#0A84FF", ids: ["bloedgas", "ecg"] },
-  { titel: "Contact & locatie", kleur: "#0A84FF", ids: ["tel", "ok", "plattegrond", "buizen", "isolatie", "personeel"] },
-  { titel: "Anatomie", kleur: "#BF5AF2", ids: ["dermatomen", "vaatstelsel"] },
-  { titel: "Opleiding & werk", kleur: "#63E6E2", ids: ["epas", "team", "rooster"] },
+  { titel: "Acute zorg", kleur: "#E74C3C", ids: ["abcde", "als", "spoed"] },
+  { titel: "Medicatie & rekenen", kleur: "#E67E22", ids: ["medicatie", "calculator"] },
+  { titel: "Specialismes", kleur: "#C0392B", ids: ["kinder", "cardio"] },
+  { titel: "Checks & overdracht", kleur: "#2ECC71", ids: ["checks"] },
+  { titel: "Metingen", kleur: "#3498DB", ids: ["bloedgas", "ecg"] },
+  { titel: "Contact & locatie", kleur: "#2980B9", ids: ["tel", "ok", "plattegrond", "buizen", "isolatie", "personeel"] },
+  { titel: "Anatomie", kleur: "#9B59B6", ids: ["dermatomen", "vaatstelsel"] },
+  { titel: "Opleiding & werk", kleur: "#1ABC9C", ids: ["epas", "team", "rooster"] },
 ];
 
 // ---- Varianten: dezelfde bron levert drie apps (APP wordt bij het bouwen gezet) ----
@@ -3380,22 +3465,7 @@ const SECTION_GROUPS = ALL_SECTION_GROUPS
   .map(g => ({ ...g, ids: g.ids.filter(id => VARIANT_IDS.includes(id)) }))
   .filter(g => g.ids.length > 0);
 const HOME = APP === "calc" ? "calculator" : null;
-const SETTINGS_ID = "instellingen";
-const APP_TITLE = "Zakkaart";
-const APP_SUBTITLE = APP === "info" ? "Info · anesthesiemedewerkers" : "Anesthesiemedewerkers";
-const TABS = APP === "calc"
-  ? [
-      { id: "calculator", label: "Calculator", icon: Icons.calc },
-      { id: "medicatie", label: "Medicatie", icon: Icons.pill },
-    ]
-  : [
-      { id: null, label: "Start", icon: Icons.home },
-      { id: "nood", label: "Nood", icon: Icons.alert },
-      { id: "tel", label: "Telefoon", icon: Icons.phone },
-      APP === "info"
-        ? { id: "personeel", label: "Interne lijst", icon: Icons.users }
-        : { id: "calculator", label: "Calculator", icon: Icons.calc },
-    ];
+const APP_SUBTITLE = APP === "calc" ? "Kinderdosering & medicatie" : "Anesthesiemedewerkers";
 
 // Lokaal anesthetica — maximale doseringen (FK / gangbaar; verifieer AUMC-protocol)
 // zonder/met = mg/kg · cap = absolute max enkelvoudige dosis (mg) · conc = beschikbare mg/ml
@@ -3417,8 +3487,8 @@ const concLabel = c => {
 // APP COMPONENT
 // ============================================================
 
-const DEFAULT_SETTINGS = { fontSize: "normal", defaultLocatie: "amc", startView: "list", taal: "nl" };
-const ACCENT = "#30D158";
+const DEFAULT_SETTINGS = { fontSize: "normal", defaultLocatie: "amc", startView: "tiles", taal: "nl" };
+const ACCENT = "#2ECC71";
 
 function ZakkaartApp() {
   const [activeSection, setActiveSection] = useState(HOME);
@@ -3459,8 +3529,8 @@ function ZakkaartApp() {
   const [selectedBuis, setSelectedBuis] = useState(null);
   const [ecgTab, setEcgTab] = useState("patronen");
   const scrollRef = useRef(null);
-  const navSolidRef = useRef(false);
-  const [navSolid, setNavSolid] = useState(false);
+  const headRef = useRef(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const skipPersonResetRef = useRef(false);
 
   // Instellingen opslaan in localStorage
@@ -3481,63 +3551,96 @@ function ZakkaartApp() {
   // ---- Render helpers ----
 
   const Card = ({ children, className = "" }) => (
-    <div className={"zk-card" + (className ? " " + className : "")}>
+    <div style={{
+      background: "rgba(255,255,255,0.06)",
+      borderRadius: "12px",
+      padding: "16px",
+      marginBottom: "12px",
+      border: "1px solid rgba(255,255,255,0.08)",
+      minWidth: 0,
+    }} className={className}>
       {children}
     </div>
   );
 
   const SectionTitle = ({ children, color = "#fff" }) => (
-    <h3 className="zk-section-title" style={{ color: color === "#fff" ? "rgba(235,235,245,0.6)" : color }}>{children}</h3>
+    <h3 style={{
+      fontSize: "13px",
+      fontWeight: 700,
+      textTransform: "uppercase",
+      letterSpacing: "1.5px",
+      color: color,
+      margin: "0 0 12px 0",
+      fontFamily: "'DM Sans', sans-serif",
+    }}>{children}</h3>
   );
 
   const PhoneRow = ({ naam, nummer }) => (
-    <div className="zk-phone-row">
-      <span className="zk-phone-name">{naam}</span>
-      <span className="zk-phone-num">{nummer}</span>
+    <div style={{
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "baseline",
+      gap: "12px",
+      padding: "8px 0",
+      borderBottom: "1px solid rgba(255,255,255,0.04)",
+    }}>
+      <span style={{ color: "#ccc", fontSize: "16px", flex: "1 1 auto", minWidth: 0, overflowWrap: "break-word" }}>{naam}</span>
+      <span style={{
+        fontFamily: "'JetBrains Mono', monospace",
+        fontWeight: 600,
+        color: "#fff",
+        fontSize: "16px",
+        letterSpacing: "0.5px",
+        textAlign: "right",
+        flex: "0 1 auto",
+        maxWidth: "62%",
+        overflowWrap: "anywhere",
+      }}>{nummer}</span>
     </div>
   );
 
   const TableRow = ({ cells, header = false, accentKleur = null }) => (
     <div style={{
       display: "grid",
-      gridTemplateColumns: cells.length === 4 ? "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)" : cells.length === 3 ? "minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr) minmax(0, 1fr)",
-      gap: "6px",
-      padding: header ? "8px 0" : "8px 4px",
-      borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+      gridTemplateColumns: cells.length === 4 ? "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)" : cells.length === 3 ? "minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr) minmax(0, 1fr)",
+      gap: "4px",
+      padding: header ? "8px 0" : "6px 4px",
+      borderBottom: "1px solid rgba(255,255,255,0.06)",
       borderLeft: !header && accentKleur ? `4px solid ${accentKleur}` : !header ? "4px solid transparent" : "none",
       paddingLeft: !header ? "8px" : "0",
-      fontWeight: header ? 600 : 400,
-      fontSize: header ? "12px" : "14px",
+      fontWeight: header ? 700 : 400,
+      fontSize: header ? "11px" : "13px",
       textTransform: header ? "uppercase" : "none",
-      letterSpacing: header ? "0.3px" : "0",
-      color: header ? "rgba(235,235,245,0.6)" : "rgba(235,235,245,0.86)",
+      letterSpacing: header ? "1px" : "0",
+      color: header ? "rgba(255,255,255,0.5)" : "#ddd",
     }}>
       {cells.map((c, i) => (
-        <span key={i} style={{ minWidth: 0, overflowWrap: "anywhere", fontSize: !header && i > 0 ? "13px" : "inherit" }}>{c}</span>
+        <span key={i} style={{ minWidth: 0, overflowWrap: "anywhere", fontFamily: !header && i > 0 ? "'JetBrains Mono', monospace" : "inherit", fontSize: !header && i > 0 ? "12px" : "inherit" }}>{c}</span>
       ))}
     </div>
   );
 
   const PersonCard = ({ p }) => (
     <Card>
-      <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "rgba(235,235,245,0.6)", marginBottom: "4px" }}>{p.rol}</div>
-      <div style={{ fontWeight: 600, fontSize: "17px", color: "#fff", marginBottom: "8px" }}>{p.naam}</div>
+      <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1px", color: "#888", marginBottom: "4px" }}>{p.rol}</div>
+      <div style={{ fontWeight: 700, fontSize: "16px", color: "#fff", marginBottom: "8px" }}>{p.naam}</div>
       <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-        {p.tel !== "—" && <div style={{ fontSize: "15px", color: "#0A84FF" }}>📱 {p.tel}</div>}
-        {p.intern !== "—" && <div style={{ fontSize: "15px", color: "rgba(235,235,245,0.8)" }}>☎️ Intern: {p.intern}</div>}
-        <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", overflowWrap: "anywhere" }}>✉️ {p.email}</div>
+        {p.tel !== "—" && <div style={{ fontSize: "13px", color: "#3498DB" }}>📱 {p.tel}</div>}
+        {p.intern !== "—" && <div style={{ fontSize: "13px", color: "#aaa" }}>☎️ Intern: {p.intern}</div>}
+        <div style={{ fontSize: "12px", color: "#888", overflowWrap: "anywhere" }}>✉️ {p.email}</div>
       </div>
     </Card>
   );
 
   const ImageCard = ({ src, alt, beschrijving }) => (
     <Card>
-      <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", marginBottom: "8px" }}>
+      <div style={{ fontSize: "12px", color: "#666", marginBottom: "8px" }}>
         {beschrijving} — tik om te vergroten
       </div>
       <div style={{
         borderRadius: "10px",
         overflow: "hidden",
+        border: "1px solid rgba(255,255,255,0.1)",
         cursor: "pointer",
       }}
         onClick={(e) => {
@@ -3562,7 +3665,6 @@ function ZakkaartApp() {
       </div>
     </Card>
   );
-
   // ---- Section content renderers ----
 
   const SEIN_MELDINGEN = [
@@ -3581,86 +3683,86 @@ function ZakkaartApp() {
   const renderNood = () => (
     <div>
       <div style={{
-        background: "linear-gradient(135deg, #FF453A, #FF453A)",
+        background: "linear-gradient(135deg, #C0392B, #E74C3C)",
         borderRadius: "16px",
         padding: "24px",
         textAlign: "center",
         marginBottom: "16px",
       }}>
-        <div style={{ fontSize: "42px", fontWeight: 900, fontFamily: "inherit", letterSpacing: "4px" }}>
+        <div style={{ fontSize: "42px", fontWeight: 900, fontFamily: "'JetBrains Mono', monospace", letterSpacing: "4px" }}>
           {NOODNUMMERS.brand}
         </div>
-        <div style={{ fontSize: "13px", textTransform: "uppercase", letterSpacing: "3px", marginTop: "4px", opacity: 0.8 }}>
+        <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "3px", marginTop: "4px", opacity: 0.8 }}>
           Brand / Beveiliging
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "12px", marginBottom: "16px" }}>
         <div style={{
-          background: "linear-gradient(135deg, #FF9F0A, #FF9F0A)",
+          background: "linear-gradient(135deg, #D35400, #E67E22)",
           borderRadius: "12px",
           padding: "20px",
           textAlign: "center",
         }}>
-          <div style={{ fontSize: "32px", fontWeight: 900, fontFamily: "inherit", letterSpacing: "3px" }}>
+          <div style={{ fontSize: "32px", fontWeight: 900, fontFamily: "'JetBrains Mono', monospace", letterSpacing: "3px" }}>
             {NOODNUMMERS.reanimatie}
           </div>
-          <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.3px", marginTop: "4px", opacity: 0.8 }}>
+          <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "2px", marginTop: "4px", opacity: 0.8 }}>
             Reanimatieteam
           </div>
         </div>
         <div style={{
-          background: "linear-gradient(135deg, #8E8E93, #8E8E93)",
+          background: "linear-gradient(135deg, #2C3E50, #34495E)",
           borderRadius: "12px",
           padding: "20px",
           textAlign: "center",
         }}>
-          <div style={{ fontSize: "32px", fontWeight: 900, fontFamily: "inherit" }}>
+          <div style={{ fontSize: "32px", fontWeight: 900, fontFamily: "'JetBrains Mono', monospace" }}>
             {NOODNUMMERS.centraleBalie}
           </div>
-          <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.3px", marginTop: "4px", opacity: 0.8 }}>
+          <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "2px", marginTop: "4px", opacity: 0.8 }}>
             Centrale Balie
           </div>
         </div>
       </div>
-      <Collapse title="Noodmedicatie" color="#FF453A" icon={Icons.pill}>
+      <Collapse title="Noodmedicatie" color="#E74C3C" icon={Icons.pill}>
         {NOODMEDICATIE.map((m, i) => (
           <div key={i} style={{
             padding: "8px 0 8px 8px",
-            borderBottom: i < NOODMEDICATIE.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
-            borderLeft: `4px solid ${getMedKleur(m.med)?.bg || "#FF453A"}`,
+            borderBottom: i < NOODMEDICATIE.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
+            borderLeft: `4px solid ${getMedKleur(m.med)?.bg || "#E74C3C"}`,
           }}>
-            <div style={{ fontWeight: 700, color: "#fff", fontSize: "16px" }}>{m.med}</div>
-            <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.6)", marginTop: "2px" }}>
-              <span style={{ fontFamily: "inherit", color: "#FFD60A" }}>{m.dosering}</span>
+            <div style={{ fontWeight: 700, color: "#fff", fontSize: "15px" }}>{m.med}</div>
+            <div style={{ fontSize: "13px", color: "#aaa", marginTop: "2px" }}>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#F39C12" }}>{m.dosering}</span>
               {" — "}{m.indicatie}
             </div>
           </div>
         ))}
       </Collapse>
-      <Collapse title="Reversibele oorzaken (4H's + 4T's)" color="#FF453A" icon={Icons.alert}>
+      <Collapse title="Reversibele oorzaken (4H's + 4T's)" color="#E74C3C" icon={Icons.alert}>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "6px" }}>
           {ALS_REVERSIBEL_KORT.map((item, i) => (
             <div key={i} style={{
               padding: "8px 10px",
-              background: "rgba(255,69,58,0.1)",
+              background: "rgba(231,76,60,0.1)",
               borderRadius: "8px",
               fontSize: "13px",
-              color: "rgba(235,235,245,0.8)",
-              border: "1px solid rgba(255,69,58,0.15)",
+              color: "#ddd",
+              border: "1px solid rgba(231,76,60,0.15)",
             }}>{zw(item)}</div>
           ))}
         </div>
       </Collapse>
-      <Collapse title="Meldingen op het sein" color="#FF453A" icon={Icons.phone}>
+      <Collapse title="Meldingen op het sein" color="#E74C3C" icon={Icons.phone}>
         {SEIN_MELDINGEN.map((s, i) => (
           <div key={i} style={{
             padding: "10px 0 10px 10px",
-            borderBottom: i < SEIN_MELDINGEN.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
-            borderLeft: "4px solid #FF453A",
+            borderBottom: i < SEIN_MELDINGEN.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
+            borderLeft: "4px solid #E74C3C",
             marginBottom: "2px",
           }}>
-            <div style={{ fontWeight: 800, color: "#FF453A", fontSize: "15px", fontFamily: "inherit", letterSpacing: "0.3px" }}>{s.code}</div>
-            <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", marginTop: "3px", lineHeight: 1.5 }}>{s.uitleg}</div>
+            <div style={{ fontWeight: 800, color: "#E74C3C", fontSize: "14px", fontFamily: "'JetBrains Mono', monospace", letterSpacing: "1px" }}>{s.code}</div>
+            <div style={{ fontSize: "13px", color: "#ccc", marginTop: "3px", lineHeight: 1.5 }}>{s.uitleg}</div>
           </div>
         ))}
       </Collapse>
@@ -3669,15 +3771,30 @@ function ZakkaartApp() {
 
   const renderTelefoonTab = () => {
     const opties = [
-      { id: "amc", label: "Locatie AMC", color: "#0A84FF" },
-      { id: "vumc", label: "Locatie VU", color: "#BF5AF2" },
+      { id: "amc", label: "Locatie AMC", color: "#2980B9" },
+      { id: "vumc", label: "Locatie VU", color: "#8E44AD" },
     ];
     const actief = opties.find(o => o.id === locatie) || opties[0];
     return (
       <div>
-        <div className="zk-seg" role="group" aria-label="Locatie" style={{ marginBottom: "14px" }}>
+        <div style={{ display: "flex", gap: "8px", marginBottom: "14px" }}>
           {opties.map(o => (
-            <button key={o.id} type="button" className={locatie === o.id ? "is-on" : ""} aria-pressed={locatie === o.id} onClick={() => setLocatie(o.id)}>{o.label}</button>
+            <button
+              key={o.id}
+              onClick={() => setLocatie(o.id)}
+              style={{
+                flex: 1,
+                padding: "11px",
+                borderRadius: "10px",
+                border: `1px solid ${locatie === o.id ? o.color : "rgba(255,255,255,0.1)"}`,
+                background: locatie === o.id ? `${o.color}22` : "rgba(255,255,255,0.04)",
+                color: locatie === o.id ? "#fff" : "#888",
+                fontWeight: 600,
+                fontSize: "14px",
+                fontFamily: "inherit",
+                cursor: "pointer",
+              }}
+            >{o.label}</button>
           ))}
         </div>
         {locatie === "vumc"
@@ -3706,7 +3823,7 @@ function ZakkaartApp() {
         marginBottom: "12px",
         borderRadius: "12px",
         overflow: "hidden",
-        border: leidingOpen ? "1px solid rgba(10,132,255,0.3)" : "1px solid rgba(118,118,128,0.24)",
+        border: leidingOpen ? "1px solid rgba(52,152,219,0.3)" : "1px solid rgba(255,255,255,0.08)",
         transition: "border-color 0.2s",
       }}>
         <button
@@ -3714,7 +3831,7 @@ function ZakkaartApp() {
           style={{
             width: "100%",
             padding: "14px 16px",
-            background: leidingOpen ? "rgba(10,132,255,0.08)" : "rgba(118,118,128,0.18)",
+            background: leidingOpen ? "rgba(52,152,219,0.08)" : "rgba(255,255,255,0.04)",
             border: "none",
             cursor: "pointer",
             display: "flex",
@@ -3725,12 +3842,12 @@ function ZakkaartApp() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ color: "#0A84FF" }}>{Icons.users}</span>
-            <span style={{ fontWeight: 600, fontSize: "15px" }}>Leidinggevenden {label}</span>
+            <span style={{ color: "#3498DB" }}>{Icons.users}</span>
+            <span style={{ fontWeight: 600, fontSize: "14px" }}>Leidinggevenden {label}</span>
           </div>
           <span style={{
             fontSize: "18px",
-            color: "rgba(235,235,245,0.45)",
+            color: "#555",
             transform: leidingOpen ? "rotate(90deg)" : "rotate(0deg)",
             transition: "transform 0.2s ease",
           }}>›</span>
@@ -3740,33 +3857,33 @@ function ZakkaartApp() {
             {Object.entries(leidingGroepen).map(([rol, personen], gi) => (
               <div key={gi} style={{ marginBottom: gi < Object.keys(leidingGroepen).length - 1 ? "12px" : 0 }}>
                 <div style={{
-                  fontSize: "11px",
+                  fontSize: "10px",
                   textTransform: "uppercase",
-                  letterSpacing: "0.3px",
-                  color: "#0A84FF",
+                  letterSpacing: "1px",
+                  color: "#3498DB",
                   marginBottom: "6px",
                   marginTop: "8px",
                 }}>{rol}</div>
                 {personen.map((p, i) => (
                   <div key={i} style={{
                     padding: "8px 0",
-                    borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+                    borderBottom: "1px solid rgba(255,255,255,0.04)",
                   }}>
-                    <div style={{ fontWeight: 600, color: "#fff", fontSize: "15px", marginBottom: "4px" }}>{p.naam}</div>
+                    <div style={{ fontWeight: 600, color: "#fff", fontSize: "14px", marginBottom: "4px" }}>{p.naam}</div>
                     <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                       {p.tel !== "—" && (
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
-                          <span style={{ color: "rgba(235,235,245,0.6)" }}>Mobiel</span>
-                          <span style={{ fontFamily: "inherit", color: "#0A84FF" }}>{p.tel}</span>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px" }}>
+                          <span style={{ color: "#888" }}>Mobiel</span>
+                          <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#3498DB" }}>{p.tel}</span>
                         </div>
                       )}
                       {p.intern !== "—" && (
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
-                          <span style={{ color: "rgba(235,235,245,0.6)" }}>Intern</span>
-                          <span style={{ fontFamily: "inherit", color: "#fff" }}>{p.intern}</span>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px" }}>
+                          <span style={{ color: "#888" }}>Intern</span>
+                          <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#fff" }}>{p.intern}</span>
                         </div>
                       )}
-                      <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.45)", marginTop: "2px" }}>{p.email}</div>
+                      <div style={{ fontSize: "12px", color: "#666", marginTop: "2px" }}>{p.email}</div>
                     </div>
                   </div>
                 ))}
@@ -3776,51 +3893,51 @@ function ZakkaartApp() {
         )}
       </div>
 
-      <Collapse title="Vaste nummers" color="#0A84FF" defaultOpen={true} icon={Icons.phone}>
+      <Collapse title="Vaste nummers" color="#3498DB" defaultOpen={true} icon={Icons.phone}>
         {data.vast.map((p, i) => <PhoneRow key={i} {...p} />)}
       </Collapse>
       {data.dagcentrumOK && (
-        <Collapse title="Dagcentrum OK's" color="#0A84FF" icon={Icons.map}>
+        <Collapse title="Dagcentrum OK's" color="#3498DB" icon={Icons.map}>
           {data.dagcentrumOK.map((p, i) => <PhoneRow key={i} {...p} />)}
         </Collapse>
       )}
       {data.ic && (
-        <Collapse title="Intensive Care" color="#FF453A" icon={Icons.alert}>
+        <Collapse title="Intensive Care" color="#E74C3C" icon={Icons.alert}>
           {data.ic.map((p, i) => <PhoneRow key={i} {...p} />)}
         </Collapse>
       )}
       {data.bloed && (
-        <Collapse title="Bloed halen" color="#FF453A" icon={Icons.droplet}>
+        <Collapse title="Bloed halen" color="#C0392B" icon={Icons.droplet}>
           {data.bloed.map((p, i) => <PhoneRow key={i} {...p} />)}
         </Collapse>
       )}
       {data.buizenpost && (
-        <Collapse title="Buizenpost locaties" color="#BF5AF2" icon={Icons.tube}>
+        <Collapse title="Buizenpost locaties" color="#9B59B6" icon={Icons.tube}>
           {data.buizenpost.map((p, i) => <PhoneRow key={i} {...p} />)}
         </Collapse>
       )}
-      <Collapse title="Seinnummers" color="#30D158" icon={Icons.phone}>
+      <Collapse title="Seinnummers" color="#2ECC71" icon={Icons.phone}>
         {data.sein.map((p, i) => <PhoneRow key={i} {...p} />)}
       </Collapse>
-      <Collapse title="Dienstseinen AM" color="#FFD60A" icon={Icons.phone}>
+      <Collapse title="Dienstseinen AM" color="#F39C12" icon={Icons.phone}>
         {data.dienstAM.map((p, i) => <PhoneRow key={i} {...p} />)}
       </Collapse>
-      <Collapse title="Dienstseinen Anesthesiologen" color="#FF9F0A" icon={Icons.phone}>
+      <Collapse title="Dienstseinen Anesthesiologen" color="#E67E22" icon={Icons.phone}>
         {data.dienstAnes.map((p, i) => <PhoneRow key={i} {...p} />)}
       </Collapse>
-      <Collapse title={`Diensten ${label}`} color="#0A84FF" icon={Icons.calendar}>
+      <Collapse title={`Diensten ${label}`} color="#3498DB" icon={Icons.calendar}>
         {(label.includes("locatie AMC") ? DIENSTEN_AMC : DIENSTEN_VUMC).map((d, i) => (
           <div key={i} style={{
             display: "flex",
             justifyContent: "space-between",
             padding: "8px 0",
-            borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+            borderBottom: "1px solid rgba(255,255,255,0.04)",
           }}>
             <span>
-              <span style={{ fontWeight: 700, color: "#fff", fontFamily: "inherit", marginRight: "8px" }}>{d.code}</span>
-              <span style={{ color: "rgba(235,235,245,0.6)", fontSize: "14px" }}>{d.naam}</span>
+              <span style={{ fontWeight: 700, color: "#fff", fontFamily: "'JetBrains Mono', monospace", marginRight: "8px" }}>{d.code}</span>
+              <span style={{ color: "#aaa", fontSize: "13px" }}>{d.naam}</span>
             </span>
-            <span style={{ fontFamily: "inherit", color: "#0A84FF", fontSize: "14px" }}>{d.tijd}</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#3498DB", fontSize: "13px" }}>{d.tijd}</span>
           </div>
         ))}
       </Collapse>
@@ -3831,8 +3948,8 @@ function ZakkaartApp() {
   const renderOK = () => (
     <div>
       {/* Schipholbord legenda */}
-      <Collapse title="Schipholbord — Legenda" color="#FF9F0A" icon={Icons.map}>
-        <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.45)", marginBottom: "12px" }}>
+      <Collapse title="Schipholbord — Legenda" color="#E67E22" icon={Icons.map}>
+        <div style={{ fontSize: "12px", color: "#666", marginBottom: "12px" }}>
           Kleurcodes patiëntflow op het OK-planningsbord
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "0" }}>
@@ -3850,16 +3967,16 @@ function ZakkaartApp() {
                 width: "32px",
                 flexShrink: 0,
               }}>
-                {i > 0 && <div style={{ width: "2px", height: "8px", background: "rgba(118,118,128,0.32)" }} />}
+                {i > 0 && <div style={{ width: "2px", height: "8px", background: "rgba(255,255,255,0.1)" }} />}
                 <div style={{
                   width: "18px",
                   height: "18px",
                   borderRadius: "50%",
                   background: item.kleur,
                   flexShrink: 0,
-                  border: "2px solid rgba(118,118,128,0.32)",
+                  border: "2px solid rgba(255,255,255,0.15)",
                 }} />
-                {i < SCHIPHOLBORD.length - 1 && <div style={{ width: "2px", height: "8px", background: "rgba(118,118,128,0.32)" }} />}
+                {i < SCHIPHOLBORD.length - 1 && <div style={{ width: "2px", height: "8px", background: "rgba(255,255,255,0.1)" }} />}
               </div>
               {/* Label */}
               <div style={{
@@ -3870,7 +3987,7 @@ function ZakkaartApp() {
                 background: item.kleur,
                 color: item.tekst,
                 fontWeight: 600,
-                fontSize: "14px",
+                fontSize: "13px",
                 letterSpacing: "0.3px",
               }}>
                 {item.fase}
@@ -3880,23 +3997,23 @@ function ZakkaartApp() {
         </div>
       </Collapse>
 
-      <Collapse title="OK's per specialisme — AUMC, locatie AMC" color="#40C8E0" icon={Icons.map}>
+      <Collapse title="OK's per specialisme — AUMC, locatie AMC" color="#16A085" icon={Icons.map}>
         {OK_SPECIALISMEN.map((item, i) => (
           <div key={i} style={{
             display: "flex",
             gap: "12px",
             padding: "8px 0",
-            borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+            borderBottom: "1px solid rgba(255,255,255,0.04)",
             alignItems: "baseline",
           }}>
             <span style={{
-              fontFamily: "inherit",
+              fontFamily: "'JetBrains Mono', monospace",
               fontWeight: 700,
-              color: "#40C8E0",
+              color: "#16A085",
               minWidth: "48px",
-              fontSize: "15px",
+              fontSize: "14px",
             }}>OK {item.ok}</span>
-            <span style={{ color: "rgba(235,235,245,0.8)", fontSize: "14px" }}>{item.spec}</span>
+            <span style={{ color: "#ccc", fontSize: "13px" }}>{item.spec}</span>
           </div>
         ))}
       </Collapse>
@@ -3933,32 +4050,32 @@ function ZakkaartApp() {
               flexShrink: 0,
             }}>{item.letter}</span>
             <div>
-              <div style={{ fontWeight: 700, fontSize: "17px" }}>{item.titel}</div>
-              <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)" }}>{item.subtitel}</div>
+              <div style={{ fontWeight: 700, fontSize: "16px" }}>{item.titel}</div>
+              <div style={{ fontSize: "12px", color: "#aaa" }}>{item.subtitel}</div>
             </div>
           </div>
           <div style={{ padding: "14px 16px" }}>
             <div style={{ marginBottom: "10px" }}>
-              <div style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.3px", color: "rgba(235,235,245,0.6)", marginBottom: "6px" }}>🔎 Observaties</div>
+              <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "1.5px", color: "#aaa", marginBottom: "6px" }}>🔎 Observaties</div>
               {item.observaties.map((o, j) => (
-                <div key={j} style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", padding: "3px 0", paddingLeft: "12px", position: "relative" }}>
-                  <span style={{ position: "absolute", left: 0, color: "rgba(235,235,245,0.45)" }}>•</span>{o}
+                <div key={j} style={{ fontSize: "13px", color: "#ccc", padding: "3px 0", paddingLeft: "12px", position: "relative" }}>
+                  <span style={{ position: "absolute", left: 0, color: "#555" }}>•</span>{o}
                 </div>
               ))}
             </div>
             <div style={{ marginBottom: "10px" }}>
-              <div style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.3px", color: "#FF453A", marginBottom: "6px" }}>⚠️ Risico's</div>
+              <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "1.5px", color: "#E74C3C", marginBottom: "6px" }}>⚠️ Risico's</div>
               {item.risicos.map((r, j) => (
-                <div key={j} style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", padding: "3px 0", paddingLeft: "12px", position: "relative" }}>
-                  <span style={{ position: "absolute", left: 0, color: "rgba(235,235,245,0.45)" }}>•</span>{r}
+                <div key={j} style={{ fontSize: "13px", color: "#ccc", padding: "3px 0", paddingLeft: "12px", position: "relative" }}>
+                  <span style={{ position: "absolute", left: 0, color: "#555" }}>•</span>{r}
                 </div>
               ))}
             </div>
             <div>
-              <div style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.3px", color: "#30D158", marginBottom: "6px" }}>✅ Acties</div>
+              <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "1.5px", color: "#2ECC71", marginBottom: "6px" }}>✅ Acties</div>
               {item.acties.map((a, j) => (
-                <div key={j} style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", padding: "3px 0", paddingLeft: "12px", position: "relative" }}>
-                  <span style={{ position: "absolute", left: 0, color: "rgba(235,235,245,0.45)" }}>•</span>{a}
+                <div key={j} style={{ fontSize: "13px", color: "#ccc", padding: "3px 0", paddingLeft: "12px", position: "relative" }}>
+                  <span style={{ position: "absolute", left: 0, color: "#555" }}>•</span>{a}
                 </div>
               ))}
             </div>
@@ -3969,12 +4086,20 @@ function ZakkaartApp() {
   );
 
   const renderSettings = () => {
-    const Seg = ({ value, options, onChange, label }) => (
-      <div className="zk-seg" role="group" aria-label={label}>
-        {options.map(o => (
-          <button key={o.v} type="button" className={value === o.v ? "is-on" : ""} aria-pressed={value === o.v} onClick={() => onChange(o.v)}>{o.l}</button>
-        ))}
+    if (!settingsOpen) return null;
+    const OptionRow = ({ label, children }) => (
+      <div style={{ marginBottom: "20px" }}>
+        <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "1.5px", color: "#888", marginBottom: "8px" }}>{label}</div>
+        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>{children}</div>
       </div>
+    );
+    const Chip = ({ active, onClick, children }) => (
+      <button type="button" aria-pressed={active} onClick={onClick} style={{
+        padding: "7px 14px", borderRadius: "20px", border: `1px solid ${active ? ACCENT : "rgba(255,255,255,0.08)"}`,
+        background: active ? `${ACCENT}22` : "transparent",
+        color: active ? ACCENT : "#888",
+        fontWeight: active ? 700 : 400, fontSize: "13px", cursor: "pointer", fontFamily: "inherit",
+      }}>{children}</button>
     );
     const andereApps = [
       APP !== "full" && { label: "Zakkaart (alles in één)", href: "./" },
@@ -3982,57 +4107,61 @@ function ZakkaartApp() {
       APP !== "calc" && { label: "Zakkaart Calculator", href: "./calculator.html" },
     ].filter(Boolean);
     return (
-      <div className="zk-section" data-section-content>
-        {APP !== "calc" && (
-          <React.Fragment>
-            <div className="zk-gh" style={{ marginTop: "8px" }}>Startscherm</div>
-            <div className="zk-list" style={{ padding: "10px 12px" }}>
-              <Seg label="Startscherm" value={settings.startView === "tiles" ? "tiles" : "list"} onChange={v => setSettings(s => ({ ...s, startView: v }))}
-                options={[{ v: "list", l: "Lijst" }, { v: "tiles", l: "Tegels" }]} />
-            </div>
-            <div className="zk-gf">Kies hoe de tabbladen op het startscherm staan.</div>
-          </React.Fragment>
-        )}
+      <div onClick={() => setSettingsOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 9997 }}>
+        <div role="dialog" aria-label="Instellingen" data-settings-panel onClick={e => e.stopPropagation()} style={{
+          position: "absolute", right: 0, top: 0, bottom: 0, width: "300px", maxWidth: "86vw",
+          background: "#161B22", color: "#fff", overflowY: "auto",
+          padding: "calc(24px + var(--safe-top, 0px)) 20px 24px", boxShadow: "-4px 0 24px rgba(0,0,0,0.3)",
+        }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
+            <div style={{ fontWeight: 700, fontSize: "18px" }}>{t("Instellingen", "Settings")}</div>
+            <button type="button" aria-label="Sluiten" onClick={() => setSettingsOpen(false)} style={{ background: "none", border: "none", color: "#888", fontSize: "22px", cursor: "pointer" }}>✕</button>
+          </div>
 
-        <div className="zk-gh">Tekstgrootte</div>
-        <div className="zk-list" style={{ padding: "10px 12px" }}>
-          <Seg label="Tekstgrootte" value={settings.fontSize || "normal"} onChange={v => setSettings(s => ({ ...s, fontSize: v }))}
-            options={[{ v: "small", l: "Klein" }, { v: "normal", l: "Normaal" }, { v: "large", l: "Groot" }]} />
+          {APP !== "calc" && (
+            <OptionRow label={t("Startscherm", "Home screen")}>
+              <Chip active={settings.startView !== "list"} onClick={() => setSettings(s => ({ ...s, startView: "tiles" }))}>Tegels</Chip>
+              <Chip active={settings.startView === "list"} onClick={() => setSettings(s => ({ ...s, startView: "list" }))}>Lijst</Chip>
+            </OptionRow>
+          )}
+
+          <OptionRow label={t("Lettergrootte", "Font size")}>
+            <Chip active={settings.fontSize === "small"} onClick={() => setSettings(s => ({ ...s, fontSize: "small" }))}>{t("Klein", "Small")}</Chip>
+            <Chip active={!settings.fontSize || settings.fontSize === "normal"} onClick={() => setSettings(s => ({ ...s, fontSize: "normal" }))}>{t("Normaal", "Normal")}</Chip>
+            <Chip active={settings.fontSize === "large"} onClick={() => setSettings(s => ({ ...s, fontSize: "large" }))}>{t("Groot", "Large")}</Chip>
+          </OptionRow>
+
+          {APP !== "calc" && (
+            <OptionRow label={t("Standaard locatie", "Default location")}>
+              <Chip active={settings.defaultLocatie !== "vumc"} onClick={() => { setSettings(s => ({ ...s, defaultLocatie: "amc" })); setLocatie("amc"); }}>AMC</Chip>
+              <Chip active={settings.defaultLocatie === "vumc"} onClick={() => { setSettings(s => ({ ...s, defaultLocatie: "vumc" })); setLocatie("vumc"); }}>VUmc</Chip>
+            </OptionRow>
+          )}
+
+          <div style={{ marginBottom: "20px" }}>
+            <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "1.5px", color: "#888", marginBottom: "8px" }}>{t("Andere apps", "Other apps")}</div>
+            {andereApps.map(a => (
+              <a key={a.href} href={a.href} style={{
+                display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 12px", marginBottom: "6px",
+                background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px",
+                color: "#fff", textDecoration: "none", fontSize: "14px",
+              }}>
+                <span>{a.label}</span><span style={{ color: "#555", fontSize: "18px" }}>›</span>
+              </a>
+            ))}
+          </div>
+
+          <div style={{ marginTop: "24px", padding: "12px", background: "rgba(255,255,255,0.04)", borderRadius: "10px", fontSize: "11px", color: "#888", lineHeight: 1.6 }}>
+            {VERSIE}<br />
+            {t("Instellingen worden automatisch opgeslagen op dit apparaat.", "Settings are automatically saved on this device.")}
+          </div>
         </div>
-
-        {APP !== "calc" && (
-          <React.Fragment>
-            <div className="zk-gh">Standaardlocatie</div>
-            <div className="zk-list" style={{ padding: "10px 12px" }}>
-              <Seg label="Standaardlocatie" value={settings.defaultLocatie === "vumc" ? "vumc" : "amc"} onChange={v => { setSettings(s => ({ ...s, defaultLocatie: v })); setLocatie(v); }}
-                options={[{ v: "amc", l: "AMC" }, { v: "vumc", l: "VUmc" }]} />
-            </div>
-            <div className="zk-gf">Bepaalt welke telefoonlijst als eerste opent.</div>
-          </React.Fragment>
-        )}
-
-        <div className="zk-gh">Andere apps</div>
-        <div className="zk-list">
-          {andereApps.map(a => (
-            <a key={a.href} className="zk-row" href={a.href}>
-              <span className="zk-grow">{a.label}</span>
-              <ChevronRight />
-            </a>
-          ))}
-        </div>
-
-        <div className="zk-gh">Over</div>
-        <div className="zk-list">
-          <div className="zk-row"><span className="zk-grow">Versie</span><span className="zk-val">{VERSIE}</span></div>
-        </div>
-        <div className="zk-gf">Instellingen worden bewaard op dit apparaat.</div>
       </div>
     );
   };
-
   const renderMedicatie = () => (
     <div>
-      <Collapse title="Standaardmedicatie volwassenen" color="#FF9F0A" icon={Icons.pill}>
+      <Collapse title="Standaardmedicatie volwassenen" color="#E67E22" icon={Icons.pill}>
         <div style={{ overflowX: "auto" }}>
           <TableRow cells={["Medicament", "Inductie", "Onderhoud"]} header />
           {MEDICATIE_STANDAARD.map((m, i) => (
@@ -4046,22 +4175,22 @@ function ZakkaartApp() {
                       style={{
                         display: "inline-flex", alignItems: "center", justifyContent: "center",
                         width: "16px", height: "16px", marginLeft: "6px",
-                        borderRadius: "50%", border: "1px solid #666", color: "rgba(235,235,245,0.6)",
-                        fontSize: "11px", fontStyle: "italic", fontWeight: 700,
+                        borderRadius: "50%", border: "1px solid #666", color: "#888",
+                        fontSize: "10px", fontStyle: "italic", fontWeight: 700,
                         cursor: "pointer", verticalAlign: "middle",
                       }}
                     >i</span>
                   )}
                 </div>
                 {m.concentratie && (
-                  <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.6)", fontWeight: 400, marginTop: "2px", lineHeight: 1.3 }}>
+                  <div style={{ fontSize: "10px", color: "#888", fontWeight: 400, marginTop: "2px", lineHeight: 1.3 }}>
                     {m.concentratie}
                   </div>
                 )}
                 {m.bron && openBronMed === m.med && (
                   <div style={{
-                    fontSize: "12px", color: "rgba(235,235,245,0.6)", marginTop: "6px", padding: "6px 8px",
-                    background: "rgba(118,118,128,0.18)", borderRadius: "6px", maxWidth: "260px",
+                    fontSize: "11px", color: "#aaa", marginTop: "6px", padding: "6px 8px",
+                    background: "rgba(255,255,255,0.04)", borderRadius: "6px", maxWidth: "260px",
                   }}>
                     <span style={{ marginRight: "4px" }}>{m.bron.status}</span>
                     {m.bron.tekst}
@@ -4075,32 +4204,32 @@ function ZakkaartApp() {
         </div>
       </Collapse>
 
-      <Collapse title="LAST — toxiciteit lokaal anestheticum (Intralipid)" color="#FF453A" icon={Icons.alert}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginBottom: "10px" }}>
+      <Collapse title="LAST — toxiciteit lokaal anestheticum (Intralipid)" color="#E74C3C" icon={Icons.alert}>
+        <div style={{ fontSize: "11px", color: "#888", marginBottom: "10px" }}>
           Internationaal gestandaardiseerd noodprotocol (AAGBI/ASRA), niet AUMC-specifiek. Vooral van toepassing bij volwassenen.
         </div>
         {LAST_PROTOCOL.stappen.map((s, i) => (
           <div key={i} style={{
             display: "flex", alignItems: "flex-start", gap: "8px", padding: "6px 0",
-            borderBottom: i < LAST_PROTOCOL.stappen.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+            borderBottom: i < LAST_PROTOCOL.stappen.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
           }}>
-            <span style={{ color: "#FF453A", fontWeight: 700, flexShrink: 0 }}>{i + 1}.</span>
-            <span style={{ color: "rgba(235,235,245,0.8)", fontSize: "14px" }}>{s}</span>
+            <span style={{ color: "#E74C3C", fontWeight: 700, flexShrink: 0 }}>{i + 1}.</span>
+            <span style={{ color: "#ccc", fontSize: "13px" }}>{s}</span>
           </div>
         ))}
-        <div style={{ fontWeight: 700, color: "#fff", fontSize: "14px", margin: "14px 0 8px" }}>
+        <div style={{ fontWeight: 700, color: "#fff", fontSize: "13px", margin: "14px 0 8px" }}>
           Intralipid 20% — doseerschema
         </div>
         {LAST_PROTOCOL.intralipid.map((r, i) => (
           <div key={i} style={{
             padding: "8px 0",
-            borderBottom: i < LAST_PROTOCOL.intralipid.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+            borderBottom: i < LAST_PROTOCOL.intralipid.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}>
-              <span style={{ color: "rgba(235,235,245,0.8)", fontSize: "14px", fontWeight: 600 }}>{r.stap}</span>
-              <span style={{ fontFamily: "inherit", color: "#FF453A", fontWeight: 700, fontSize: "14px", textAlign: "right" }}>{r.dosis}</span>
+              <span style={{ color: "#ccc", fontSize: "13px", fontWeight: 600 }}>{r.stap}</span>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#E74C3C", fontWeight: 700, fontSize: "13px", textAlign: "right" }}>{r.dosis}</span>
             </div>
-            <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginTop: "2px" }}>{r.opmerking}</div>
+            <div style={{ fontSize: "11px", color: "#888", marginTop: "2px" }}>{r.opmerking}</div>
           </div>
         ))}
       </Collapse>
@@ -4108,25 +4237,25 @@ function ZakkaartApp() {
       <div style={{
         display: "flex", alignItems: "center", gap: "8px",
         padding: "10px 12px", margin: "4px 0 12px",
-        background: "rgba(255,214,10,0.08)", border: "1px solid rgba(255,214,10,0.25)",
+        background: "rgba(245,197,24,0.08)", border: "1px solid rgba(245,197,24,0.25)",
         borderRadius: "10px", cursor: "pointer",
       }} onClick={() => setShowDetailBron(v => !v)}>
         <span style={{
           display: "inline-flex", alignItems: "center", justifyContent: "center",
-          width: "16px", height: "16px", borderRadius: "50%", border: "1px solid #FFD60A",
-          color: "#FFD60A", fontSize: "11px", fontStyle: "italic", fontWeight: 700, flexShrink: 0,
+          width: "16px", height: "16px", borderRadius: "50%", border: "1px solid #F5C518",
+          color: "#F5C518", fontSize: "10px", fontStyle: "italic", fontWeight: 700, flexShrink: 0,
         }}>i</span>
-        <span style={{ fontSize: "13px", color: "#FFD60A" }}>
+        <span style={{ fontSize: "12px", color: "#F5C518" }}>
           Bron: „Veelgebruikte geneesmiddelen anesthesie op het AMC" (T.M.S. van Winden, 2016) — tik voor details
         </span>
       </div>
       {showDetailBron && (
         <div style={{
-          fontSize: "13px", color: "rgba(235,235,245,0.6)", lineHeight: 1.6, padding: "10px 12px",
-          background: "rgba(118,118,128,0.18)", borderRadius: "10px", marginBottom: "12px",
+          fontSize: "12px", color: "#aaa", lineHeight: 1.6, padding: "10px 12px",
+          background: "rgba(255,255,255,0.04)", borderRadius: "10px", marginBottom: "12px",
         }}>
           Alle doses hieronder (Inductie t/m Overige) komen letterlijk uit één document: „Overzicht veelgebruikte
-          geneesmiddelen anesthesie op het AMC", T.M.S. van Winden, 2016. <span style={{ color: "#FFD60A", fontWeight: 700 }}>Dit document is inmiddels 10 jaar oud</span> — er is niet gecontroleerd
+          geneesmiddelen anesthesie op het AMC", T.M.S. van Winden, 2016. <span style={{ color: "#F39C12", fontWeight: 700 }}>Dit document is inmiddels 10 jaar oud</span> — er is niet gecontroleerd
           of dit nog het actuele AUMC-beleid weerspiegelt. Vraag na bij de afdeling of hier een recentere versie van bestaat.
         </div>
       )}
@@ -4141,11 +4270,11 @@ function ZakkaartApp() {
             <div key={i} style={{
               paddingBottom: i < cat.meds.length - 1 ? "12px" : 0,
               marginBottom: i < cat.meds.length - 1 ? "12px" : 0,
-              borderBottom: i < cat.meds.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+              borderBottom: i < cat.meds.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
               borderLeft: medKleurBg ? `4px solid ${medKleurBg}` : "4px solid transparent",
               paddingLeft: "8px",
             }}>
-              <div style={{ fontWeight: 700, color: "#fff", fontSize: "15px", marginBottom: "6px" }}>{m.naam}</div>
+              <div style={{ fontWeight: 700, color: "#fff", fontSize: "14px", marginBottom: "6px" }}>{m.naam}</div>
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "4px 10px" }}>
                 {[
                   { label: "Dosis", val: m.dosis },
@@ -4154,52 +4283,52 @@ function ZakkaartApp() {
                   { label: "Conc.", val: m.conc },
                   { label: "Ampul", val: m.inhoud },
                 ].filter(r => r.val && r.val !== "—").map((row, j) => (
-                  <div key={j} style={{ fontSize: "13px" }}>
-                    <span style={{ color: "rgba(235,235,245,0.45)" }}>{row.label}: </span>
-                    <span style={{ fontFamily: "inherit", color: itemKleur }}>{row.val}</span>
+                  <div key={j} style={{ fontSize: "12px" }}>
+                    <span style={{ color: "#666" }}>{row.label}: </span>
+                    <span style={{ fontFamily: "'JetBrains Mono', monospace", color: itemKleur }}>{row.val}</span>
                   </div>
                 ))}
               </div>
               {m.opmerking && (
                 <div style={{
                   marginTop: "6px",
-                  fontSize: "13px",
-                  color: "#FFD60A",
-                  background: "rgba(255,214,10,0.06)",
+                  fontSize: "12px",
+                  color: "#F39C12",
+                  background: "rgba(243,156,18,0.06)",
                   padding: "4px 8px",
                   borderRadius: "6px",
-                  border: "1px solid rgba(255,214,10,0.12)",
+                  border: "1px solid rgba(243,156,18,0.12)",
                 }}>💡 {m.opmerking}</div>
               )}
             </div>
             );
           })}
-          <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.3)", marginTop: "10px", textAlign: "right" }}>
+          <div style={{ fontSize: "10px", color: "#444", marginTop: "10px", textAlign: "right" }}>
             Bron: T.M.S. van Winden, 2016 — AUMC, locatie AMC
           </div>
         </Collapse>
       ))}
 
-      <Collapse title="Lokaal anesthetica — max dosering" color="#40C8E0" icon={Icons.pill}>
+      <Collapse title="Lokaal anesthetica — max dosering" color="#16A085" icon={Icons.pill}>
         <div style={{
-          background: "rgba(255,69,58,0.08)", border: "1px solid rgba(255,69,58,0.3)", borderLeft: "4px solid #FF453A",
-          borderRadius: "10px", padding: "10px 12px", marginBottom: "14px", fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.5,
+          background: "rgba(231,76,60,0.08)", border: "1px solid rgba(231,76,60,0.3)", borderLeft: "4px solid #E74C3C",
+          borderRadius: "10px", padding: "10px 12px", marginBottom: "14px", fontSize: "12px", color: "#ccc", lineHeight: 1.5,
         }}>
-          ⚠ <strong style={{ color: "#FF453A" }}>LAST — Local Anesthetic Systemic Toxicity.</strong> Vroege tekenen: tongtintelingen, metaalsmaak, duizeligheid, oorsuizen → later convulsies, ritmestoornissen, collaps. Bij verdenking: <strong>stop injectie</strong>, hulp inroepen, <strong>Intralipid 20%</strong> klaarmaken, AUMC LAST-/Intralipidprotocol volgen.
+          ⚠ <strong style={{ color: "#E74C3C" }}>LAST — Local Anesthetic Systemic Toxicity.</strong> Vroege tekenen: tongtintelingen, metaalsmaak, duizeligheid, oorsuizen → later convulsies, ritmestoornissen, collaps. Bij verdenking: <strong>stop injectie</strong>, hulp inroepen, <strong>Intralipid 20%</strong> klaarmaken, AUMC LAST-/Intralipidprotocol volgen.
         </div>
 
-        <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#40C8E0", fontWeight: 700, marginBottom: "8px" }}>Rekenhulp — voer gewicht in</div>
+        <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.2px", color: "#16A085", fontWeight: 700, marginBottom: "8px" }}>Rekenhulp — voer gewicht in</div>
         <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
           <input
             type="number" inputMode="numeric" min="1" max="200" value={laGewicht}
             onChange={e => setLaGewicht(Math.max(0, Math.min(250, parseFloat(e.target.value) || 0)))}
             style={{
               width: "90px", fontSize: "18px", fontWeight: 700, textAlign: "center",
-              fontFamily: "inherit", color: "#fff", background: "rgba(64,200,224,0.12)",
-              border: "1px solid rgba(64,200,224,0.4)", borderRadius: "10px", padding: "10px 8px",
+              fontFamily: "'JetBrains Mono', monospace", color: "#fff", background: "rgba(22,160,133,0.12)",
+              border: "1px solid rgba(22,160,133,0.4)", borderRadius: "10px", padding: "10px 8px",
             }}
           />
-          <span style={{ fontSize: "16px", color: "#40C8E0", fontWeight: 700 }}>kg</span>
+          <span style={{ fontSize: "15px", color: "#16A085", fontWeight: 700 }}>kg</span>
         </div>
 
         {LA_MEDS.map((m, i) => {
@@ -4208,40 +4337,40 @@ function ZakkaartApp() {
           const maxMet = m.met != null ? Math.min(m.met * w, m.capMet) : null;
           return (
             <div key={i} style={{
-              background: "rgba(64,200,224,0.06)", border: "1px solid rgba(64,200,224,0.25)",
-              borderLeft: "4px solid #40C8E0", borderRadius: "10px", padding: "12px", marginBottom: "12px",
+              background: "rgba(22,160,133,0.06)", border: "1px solid rgba(22,160,133,0.25)",
+              borderLeft: "4px solid #16A085", borderRadius: "10px", padding: "12px", marginBottom: "12px",
             }}>
-              <div style={{ fontWeight: 700, color: "#40C8E0", fontSize: "16px", marginBottom: "8px" }}>{m.naam}</div>
+              <div style={{ fontWeight: 700, color: "#16A085", fontSize: "15px", marginBottom: "8px" }}>{m.naam}</div>
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "6px 12px", marginBottom: "10px" }}>
-                <div style={{ fontSize: "13px" }}>
-                  <div style={{ color: "rgba(235,235,245,0.6)", marginBottom: "2px" }}>Zonder adrenaline</div>
-                  <div style={{ fontFamily: "inherit", color: "#fff", fontSize: "14px" }}>
-                    {fmtNum(m.zonder)} mg/kg → <strong style={{ color: "#40C8E0" }}>{fmtNum(maxZonder)} mg</strong>
+                <div style={{ fontSize: "12px" }}>
+                  <div style={{ color: "#888", marginBottom: "2px" }}>Zonder adrenaline</div>
+                  <div style={{ fontFamily: "'JetBrains Mono', monospace", color: "#fff", fontSize: "13px" }}>
+                    {fmtNum(m.zonder)} mg/kg → <strong style={{ color: "#16A085" }}>{fmtNum(maxZonder)} mg</strong>
                   </div>
                 </div>
-                <div style={{ fontSize: "13px" }}>
-                  <div style={{ color: "rgba(235,235,245,0.6)", marginBottom: "2px" }}>Met adrenaline</div>
-                  <div style={{ fontFamily: "inherit", color: maxMet != null ? "#fff" : "rgba(235,235,245,0.45)", fontSize: "14px" }}>
+                <div style={{ fontSize: "12px" }}>
+                  <div style={{ color: "#888", marginBottom: "2px" }}>Met adrenaline</div>
+                  <div style={{ fontFamily: "'JetBrains Mono', monospace", color: maxMet != null ? "#fff" : "#555", fontSize: "13px" }}>
                     {maxMet != null
-                      ? <span>{fmtNum(m.met)} mg/kg → <strong style={{ color: "#40C8E0" }}>{fmtNum(maxMet)} mg</strong></span>
+                      ? <span>{fmtNum(m.met)} mg/kg → <strong style={{ color: "#16A085" }}>{fmtNum(maxMet)} mg</strong></span>
                       : "—"}
                   </div>
                 </div>
               </div>
-              <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginBottom: "4px" }}>Max volume per concentratie <span style={{ color: "rgba(235,235,245,0.45)" }}>(o.b.v. dosis zónder adrenaline)</span></div>
+              <div style={{ fontSize: "11px", color: "#888", marginBottom: "4px" }}>Max volume per concentratie <span style={{ color: "#666" }}>(o.b.v. dosis zónder adrenaline)</span></div>
               {m.conc.map((c, j) => (
                 <div key={j} style={{
                   display: "flex", justifyContent: "space-between",
-                  padding: "5px 0", borderBottom: j < m.conc.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+                  padding: "5px 0", borderBottom: j < m.conc.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
                 }}>
-                  <span style={{ fontSize: "13px", color: "rgba(235,235,245,0.8)" }}>{concLabel(c)}</span>
-                  <span style={{ fontFamily: "inherit", color: "#40C8E0", fontSize: "13px" }}>{fmtNum(maxZonder / c)} ml</span>
+                  <span style={{ fontSize: "12px", color: "#ccc" }}>{concLabel(c)}</span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#16A085", fontSize: "12px" }}>{fmtNum(maxZonder / c)} ml</span>
                 </div>
               ))}
             </div>
           );
         })}
-        <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.3)", marginTop: "6px", textAlign: "right" }}>
+        <div style={{ fontSize: "10px", color: "#444", marginTop: "6px", textAlign: "right" }}>
           Richtwaarden (Farmacotherapeutisch Kompas) — verifieer tegen AUMC-protocol
         </div>
       </Collapse>
@@ -4250,96 +4379,96 @@ function ZakkaartApp() {
 
   const renderChecks = () => (
     <div>
-      <Collapse title="SALTMOVIES — Check voor start inleiding" color="#30D158" icon={Icons.clipboard}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.45)", marginBottom: "10px" }}>
+      <Collapse title="SALTMOVIES — Check voor start inleiding" color="#2ECC71" icon={Icons.clipboard}>
+        <div style={{ fontSize: "11px", color: "#666", marginBottom: "10px" }}>
           Systematische check vóór elke inductie — tik een item aan als het klaar is
         </div>
         {SALTMOVIES.map((item, i) => (
           <div key={i} style={{
             padding: "10px 0",
-            borderBottom: i < SALTMOVIES.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+            borderBottom: i < SALTMOVIES.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
               <span style={{
                 width: "28px", height: "28px", borderRadius: "7px",
-                background: "#30D158", display: "flex", alignItems: "center",
-                justifyContent: "center", fontWeight: 900, fontSize: "15px", flexShrink: 0,
+                background: "#2ECC71", display: "flex", alignItems: "center",
+                justifyContent: "center", fontWeight: 900, fontSize: "14px", flexShrink: 0,
               }}>{item.letter}</span>
-              <span style={{ fontWeight: 600, fontSize: "15px", color: "#fff" }}>{item.item}</span>
+              <span style={{ fontWeight: 600, fontSize: "14px", color: "#fff" }}>{item.item}</span>
             </div>
-            <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", lineHeight: 1.6, paddingLeft: "38px" }}>
+            <div style={{ fontSize: "12px", color: "#aaa", lineHeight: 1.6, paddingLeft: "38px" }}>
               {item.uitleg}
             </div>
           </div>
         ))}
       </Collapse>
-      <Collapse title="LEMON-law — Luchtwegbeoordeling" color="#0A84FF" icon={Icons.wind}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.45)", marginBottom: "10px" }}>
+      <Collapse title="LEMON-law — Luchtwegbeoordeling" color="#3498DB" icon={Icons.wind}>
+        <div style={{ fontSize: "11px", color: "#666", marginBottom: "10px" }}>
           Voorspelt moeilijke intubatie — score ≥ 2 factoren = verhoogd risico
         </div>
         {LEMON.map((item, i) => (
           <div key={i} style={{
             padding: "10px 0",
-            borderBottom: i < LEMON.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+            borderBottom: i < LEMON.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
               <span style={{
                 width: "28px", height: "28px", borderRadius: "7px",
-                background: "#0A84FF", display: "flex", alignItems: "center",
-                justifyContent: "center", fontWeight: 900, fontSize: "15px", flexShrink: 0,
+                background: "#3498DB", display: "flex", alignItems: "center",
+                justifyContent: "center", fontWeight: 900, fontSize: "14px", flexShrink: 0,
               }}>{item.letter}</span>
-              <span style={{ fontWeight: 600, fontSize: "15px", color: "#fff" }}>{item.tekst}</span>
+              <span style={{ fontWeight: 600, fontSize: "14px", color: "#fff" }}>{item.tekst}</span>
             </div>
-            <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", lineHeight: 1.7, paddingLeft: "38px" }}>
+            <div style={{ fontSize: "12px", color: "#aaa", lineHeight: 1.7, paddingLeft: "38px" }}>
               {item.uitleg}
             </div>
           </div>
         ))}
       </Collapse>
-      <Collapse title="SBAR — Overdracht" color="#BF5AF2" icon={Icons.clipboard}>
+      <Collapse title="SBAR — Overdracht" color="#9B59B6" icon={Icons.clipboard}>
         {Object.entries(SBAR).map(([key, items]) => (
           <div key={key} style={{ marginBottom: "12px" }}>
             <div style={{
               fontWeight: 700,
-              fontSize: "15px",
-              color: "#BF5AF2",
+              fontSize: "14px",
+              color: "#9B59B6",
               marginBottom: "4px",
               textTransform: "capitalize",
             }}>
-              <span style={{ fontWeight: 900, fontSize: "17px" }}>{key[0].toUpperCase()}</span>
+              <span style={{ fontWeight: 900, fontSize: "16px" }}>{key[0].toUpperCase()}</span>
               {key.slice(1)}
             </div>
             {items.map((item, i) => (
-              <div key={i} style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", padding: "2px 0 2px 14px", position: "relative" }}>
-                <span style={{ position: "absolute", left: 2, color: "rgba(235,235,245,0.45)" }}>–</span>{item}
+              <div key={i} style={{ fontSize: "13px", color: "#ccc", padding: "2px 0 2px 14px", position: "relative" }}>
+                <span style={{ position: "absolute", left: 2, color: "#555" }}>–</span>{item}
               </div>
             ))}
           </div>
         ))}
       </Collapse>
-      <Collapse title="Essentiële veiligheidsafspraken" color="#8E8E93" icon={Icons.shield}>
+      <Collapse title="Essentiële veiligheidsafspraken" color="#34495E" icon={Icons.shield}>
         {VEILIGHEIDSAFSPRAKEN.map((v, i) => (
           <div key={i} style={{
             display: "flex",
             alignItems: "center",
             gap: "10px",
             padding: "8px 0",
-            borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+            borderBottom: "1px solid rgba(255,255,255,0.04)",
           }}>
             <span style={{
               width: "24px",
               height: "24px",
               borderRadius: "6px",
-              background: "rgba(142,142,147,0.3)",
+              background: "rgba(52,73,94,0.3)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: "12px",
-              color: "#AEAEB2",
+              fontSize: "11px",
+              color: "#95A5A6",
               flexShrink: 0,
               fontWeight: 700,
             }}>{i + 1}</span>
-            <span style={{ fontSize: "15px", color: "rgba(235,235,245,0.8)" }}>{v}</span>
+            <span style={{ fontSize: "14px", color: "#ddd" }}>{v}</span>
           </div>
         ))}
       </Collapse>
@@ -4348,9 +4477,9 @@ function ZakkaartApp() {
 
   const renderBloedgas = () => (
     <div>
-      <Collapse title="Normaalwaarden bloedgasanalyse" color="#0A84FF" icon={Icons.droplet}>
+      <Collapse title="Normaalwaarden bloedgasanalyse" color="#3498DB" icon={Icons.droplet}>
         {BLOEDGAS.map((b, i) => (
-          <div key={i} style={{ borderBottom: "0.5px solid rgba(84,84,88,0.65)" }}>
+          <div key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
             <button
               onClick={() => setOpenBloedgasParam(openBloedgasParam === b.param ? null : b.param)}
               style={{
@@ -4367,9 +4496,9 @@ function ZakkaartApp() {
                 textAlign: "left",
               }}
             >
-              <span style={{ fontWeight: 600, color: "#fff", fontSize: "15px", textDecoration: "underline", textDecorationStyle: "dotted", textDecorationColor: "#586069", textUnderlineOffset: "3px" }}>{b.param}</span>
+              <span style={{ fontWeight: 600, color: "#fff", fontSize: "14px", textDecoration: "underline", textDecorationStyle: "dotted", textDecorationColor: "#586069", textUnderlineOffset: "3px" }}>{b.param}</span>
               <span style={{ display: "flex", alignItems: "center", gap: "8px", marginLeft: "auto" }}>
-                <span style={{ fontFamily: "inherit", color: "#0A84FF", fontSize: "14px" }}>{b.waarde}</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#3498DB", fontSize: "13px" }}>{b.waarde}</span>
                 <span style={{
                   flexShrink: 0,
                   width: "16px",
@@ -4377,65 +4506,65 @@ function ZakkaartApp() {
                   borderRadius: "50%",
                   border: "1px solid #444",
                   color: "#777",
-                  fontSize: "11px",
+                  fontSize: "10px",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   transform: openBloedgasParam === b.param ? "rotate(45deg)" : "rotate(0deg)",
                   transition: "transform 0.2s ease",
-                  ...(openBloedgasParam === b.param ? { borderColor: "#0A84FF", color: "#0A84FF" } : {}),
+                  ...(openBloedgasParam === b.param ? { borderColor: "#3498DB", color: "#3498DB" } : {}),
                 }}>+</span>
               </span>
             </button>
             {openBloedgasParam === b.param && (
-              <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", lineHeight: 1.5, padding: "0 2px 10px 0" }}>
+              <div style={{ fontSize: "12px", color: "#8b949e", lineHeight: 1.5, padding: "0 2px 10px 0" }}>
                 {b.uitleg}
               </div>
             )}
           </div>
         ))}
       </Collapse>
-      <Collapse title="Beademing" color="#40C8E0" icon={Icons.wind}>
+      <Collapse title="Beademing" color="#16A085" icon={Icons.wind}>
         {BEADEMING.map((b, i) => (
           <div key={i} style={{
             display: "flex",
             justifyContent: "space-between",
             padding: "10px 0",
-            borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+            borderBottom: "1px solid rgba(255,255,255,0.06)",
           }}>
-            <span style={{ fontWeight: 600, color: "#fff", fontSize: "15px" }}>{b.param}</span>
-            <span style={{ fontFamily: "inherit", color: "#40C8E0", fontSize: "14px" }}>{b.waarde}</span>
+            <span style={{ fontWeight: 600, color: "#fff", fontSize: "14px" }}>{b.param}</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#16A085", fontSize: "13px" }}>{b.waarde}</span>
           </div>
         ))}
       </Collapse>
 
       {/* ROTEM — Stollingsdiagnostiek */}
-      <Collapse title="ROTEM — AUMC stollingsprotocol" color="#BF5AF2" icon={Icons.droplet}>
+      <Collapse title="ROTEM — AUMC stollingsprotocol" color="#9B59B6" icon={Icons.droplet}>
         <div style={{
-          background: "linear-gradient(135deg, rgba(191,90,242,0.08) 0%, rgba(191,90,242,0.02) 100%)",
-          border: "1px solid rgba(191,90,242,0.2)",
+          background: "linear-gradient(135deg, rgba(155,89,182,0.08) 0%, rgba(155,89,182,0.02) 100%)",
+          border: "1px solid rgba(155,89,182,0.2)",
+          borderRadius: "10px",
+          padding: "10px 12px",
+          marginBottom: "14px",
+          fontSize: "12px",
+          color: "#ccc",
+          lineHeight: 1.5,
+        }}>
+          ⚠ <strong style={{ color: "#9B59B6" }}>Corrigeer alleen de stolling als er sprake is van een bloeding.</strong> ROTEM kan niet voorspellen óf het gaat bloeden, alleen laten zien <em>waarom</em> het bloedt.
+        </div>
+
+        <div style={{
+          background: "rgba(155,89,182,0.06)",
+          border: "1px solid rgba(155,89,182,0.2)",
           borderRadius: "10px",
           padding: "10px 12px",
           marginBottom: "14px",
           fontSize: "13px",
-          color: "rgba(235,235,245,0.8)",
-          lineHeight: 1.5,
+          color: "#ccc",
         }}>
-          ⚠ <strong style={{ color: "#BF5AF2" }}>Corrigeer alleen de stolling als er sprake is van een bloeding.</strong> ROTEM kan niet voorspellen óf het gaat bloeden, alleen laten zien <em>waarom</em> het bloedt.
-        </div>
-
-        <div style={{
-          background: "rgba(191,90,242,0.06)",
-          border: "1px solid rgba(191,90,242,0.2)",
-          borderRadius: "10px",
-          padding: "10px 12px",
-          marginBottom: "14px",
-          fontSize: "14px",
-          color: "rgba(235,235,245,0.8)",
-        }}>
-          <div style={{ fontWeight: 700, color: "#BF5AF2", marginBottom: "6px" }}>🔑 Inloggen ROTEM (op OK)</div>
-          <div>Inlognaam: <span style={{ fontFamily: "inherit", color: "#fff" }}>rotem</span></div>
-          <div>Wachtwoord: <span style={{ fontFamily: "inherit", color: "#fff" }}>Rotemremote1</span></div>
+          <div style={{ fontWeight: 700, color: "#9B59B6", marginBottom: "6px" }}>🔑 Inloggen ROTEM (op OK)</div>
+          <div>Inlognaam: <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#fff" }}>rotem</span></div>
+          <div>Wachtwoord: <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#fff" }}>Rotemremote1</span></div>
           <a
             href="https://apl-rotemlive-p.prod1.umcinfra.nl/rotem/"
             target="_blank"
@@ -4443,12 +4572,12 @@ function ZakkaartApp() {
             style={{
               display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px",
               marginTop: "10px", padding: "10px 12px", borderRadius: "8px",
-              background: "rgba(191,90,242,0.18)", border: "1px solid rgba(191,90,242,0.45)",
+              background: "rgba(155,89,182,0.18)", border: "1px solid rgba(155,89,182,0.45)",
               color: "#fff", fontWeight: 700, textDecoration: "none",
             }}
           >
             <span>ROTEM live openen (GEMweb Live)</span>
-            <span style={{ color: "#BF5AF2" }}>↗</span>
+            <span style={{ color: "#9B59B6" }}>↗</span>
           </a>
         </div>
 
@@ -4477,10 +4606,10 @@ function ZakkaartApp() {
                 alignItems: "center",
                 justifyContent: "center",
                 fontWeight: 700,
-                fontSize: "14px",
+                fontSize: "13px",
                 flexShrink: 0,
               }}>{i + 1}</div>
-              <div style={{ fontWeight: 700, color: stap.kleur, fontSize: "15px" }}>{stap.titel}</div>
+              <div style={{ fontWeight: 700, color: stap.kleur, fontSize: "14px" }}>{stap.titel}</div>
             </div>
             {stap.triggers.map((trig, ti) => (
               <div key={ti} style={{
@@ -4489,21 +4618,21 @@ function ZakkaartApp() {
                 gap: "8px",
                 alignItems: "center",
                 padding: "8px 0",
-                borderTop: ti > 0 ? "1px solid rgba(118,118,128,0.24)" : "none",
+                borderTop: ti > 0 ? "1px solid rgba(255,255,255,0.05)" : "none",
               }}>
                 <div style={{
-                  fontFamily: "inherit",
-                  fontSize: "13px",
+                  fontFamily: "'JetBrains Mono', monospace",
+                  fontSize: "12px",
                   color: "#fff",
                   background: "rgba(0,0,0,0.25)",
                   padding: "6px 8px",
                   borderRadius: "6px",
                   lineHeight: 1.4,
                 }} dangerouslySetInnerHTML={{ __html: trig.criterium }} />
-                <div style={{ color: stap.kleur, fontSize: "17px", textAlign: "center" }}>→</div>
+                <div style={{ color: stap.kleur, fontSize: "16px", textAlign: "center" }}>→</div>
                 <div style={{
                   fontWeight: 700,
-                  fontSize: "13px",
+                  fontSize: "12px",
                   color: stap.kleur,
                   background: `${stap.kleur}25`,
                   padding: "6px 8px",
@@ -4516,18 +4645,18 @@ function ZakkaartApp() {
           </div>
         ))}
 
-        <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.45)", marginTop: "10px", textAlign: "right" }}>
+        <div style={{ fontSize: "10px", color: "#666", marginTop: "10px", textAlign: "right" }}>
           Bron: AUMC stollingsprotocol — ROTEM sigma
         </div>
       </Collapse>
 
-      <Collapse title="ROTEM — Parameter uitleg" color="#BF5AF2" icon={Icons.droplet}>
+      <Collapse title="ROTEM — Parameter uitleg" color="#9B59B6" icon={Icons.droplet}>
         {ROTEM_PARAMETERS.map((cat, ci) => (
           <div key={ci} style={{ marginBottom: ci < ROTEM_PARAMETERS.length - 1 ? "16px" : 0 }}>
             <div style={{
-              fontSize: "12px",
+              fontSize: "11px",
               textTransform: "uppercase",
-              letterSpacing: "0.3px",
+              letterSpacing: "1.5px",
               color: cat.kleur,
               fontWeight: 700,
               marginBottom: "8px",
@@ -4539,24 +4668,24 @@ function ZakkaartApp() {
                 padding: "8px 0 8px 10px",
                 borderLeft: `3px solid ${cat.kleur}`,
                 marginBottom: "4px",
-                background: i % 2 === 0 ? "rgba(118,118,128,0.18)" : "transparent",
+                background: i % 2 === 0 ? "rgba(255,255,255,0.02)" : "transparent",
                 borderRadius: "0 6px 6px 0",
               }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "2px" }}>
                   <div>
-                    <span style={{ fontFamily: "inherit", fontWeight: 700, color: cat.kleur, fontSize: "14px" }}>{p.acroniem}</span>
-                    <span style={{ color: "rgba(235,235,245,0.8)", fontSize: "14px", marginLeft: "8px" }}>{p.naam}</span>
+                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, color: cat.kleur, fontSize: "13px" }}>{p.acroniem}</span>
+                    <span style={{ color: "#ccc", fontSize: "13px", marginLeft: "8px" }}>{p.naam}</span>
                   </div>
-                  <span style={{ fontSize: "11px", color: "rgba(235,235,245,0.45)", fontFamily: "inherit" }}>{p.unit}</span>
+                  <span style={{ fontSize: "10px", color: "#666", fontFamily: "'JetBrains Mono', monospace" }}>{p.unit}</span>
                 </div>
-                <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", lineHeight: 1.4 }}>{p.beschrijving}</div>
+                <div style={{ fontSize: "11px", color: "#999", lineHeight: 1.4 }}>{p.beschrijving}</div>
               </div>
             ))}
           </div>
         ))}
       </Collapse>
 
-      <Collapse title="ROTEM — Tests in 1 oogopslag" color="#BF5AF2" icon={Icons.droplet}>
+      <Collapse title="ROTEM — Tests in 1 oogopslag" color="#9B59B6" icon={Icons.droplet}>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "8px" }}>
           {ROTEM_TESTS.map((t, i) => (
             <div key={i} style={{
@@ -4566,26 +4695,26 @@ function ZakkaartApp() {
               borderRadius: "8px",
               padding: "10px",
             }}>
-              <div style={{ fontWeight: 700, color: t.kleur, fontSize: "14px", marginBottom: "4px" }}>{t.naam}</div>
-              <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.8)", lineHeight: 1.4 }}>{t.uitleg}</div>
+              <div style={{ fontWeight: 700, color: t.kleur, fontSize: "13px", marginBottom: "4px" }}>{t.naam}</div>
+              <div style={{ fontSize: "11px", color: "#bbb", lineHeight: 1.4 }}>{t.uitleg}</div>
             </div>
           ))}
         </div>
       </Collapse>
 
-      <Collapse title="Antistolling — antagoneren bij overdosering" color="#FF453A" icon={Icons.droplet}>
+      <Collapse title="Antistolling — antagoneren bij overdosering" color="#C0392B" icon={Icons.droplet}>
         {ANTISTOLLING_REVERSAL.map((g, i) => (
           <div key={i} style={{
-            background: "rgba(255,69,58,0.06)",
-            border: "1px solid rgba(255,69,58,0.18)",
-            borderLeft: "4px solid #FF453A",
+            background: "rgba(192,57,43,0.06)",
+            border: "1px solid rgba(192,57,43,0.18)",
+            borderLeft: "4px solid #C0392B",
             borderRadius: "8px",
             padding: "10px 12px",
             marginBottom: "10px",
           }}>
-            <div style={{ fontWeight: 700, color: "#FF453A", fontSize: "14px", marginBottom: "2px" }}>{g.klasse}</div>
-            <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginBottom: "6px" }}>{g.middelen}</div>
-            <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.5 }}>{g.handelen}</div>
+            <div style={{ fontWeight: 700, color: "#C0392B", fontSize: "13px", marginBottom: "2px" }}>{g.klasse}</div>
+            <div style={{ fontSize: "11px", color: "#888", marginBottom: "6px" }}>{g.middelen}</div>
+            <div style={{ fontSize: "12px", color: "#ccc", lineHeight: 1.5 }}>{g.handelen}</div>
           </div>
         ))}
       </Collapse>
@@ -4594,16 +4723,16 @@ function ZakkaartApp() {
 
   const renderKinder = () => (
     <div>
-      <Collapse title="Checklist kinderanesthesie" color="#FF9F0A" icon={Icons.clipboard}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.45)", marginBottom: "10px", lineHeight: 1.5 }}>
+      <Collapse title="Checklist kinderanesthesie" color="#E67E22" icon={Icons.clipboard}>
+        <div style={{ fontSize: "11px", color: "#666", marginBottom: "10px", lineHeight: 1.5 }}>
           Standaardchecklist AUMC, locatie AMC — loop deze door vóór elke kinder-OK.
         </div>
         {KINDER_CHECKLIST.map((sec, si) => (
           <div key={si} style={{ marginBottom: si < KINDER_CHECKLIST.length - 1 ? "14px" : 0 }}>
             <div style={{
-              fontSize: "12px",
+              fontSize: "11px",
               textTransform: "uppercase",
-              letterSpacing: "0.3px",
+              letterSpacing: "1.5px",
               color: sec.kleur,
               fontWeight: 700,
               marginBottom: "6px",
@@ -4614,62 +4743,62 @@ function ZakkaartApp() {
               <div key={i} style={{
                 padding: "8px 0 8px 10px",
                 borderLeft: `3px solid ${sec.kleur}`,
-                borderBottom: i < sec.items.length - 1 ? "1px solid rgba(118,118,128,0.18)" : "none",
+                borderBottom: i < sec.items.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
                 marginBottom: "2px",
               }}>
-                <div style={{ fontWeight: 700, color: "#fff", fontSize: "14px", marginBottom: "2px" }}>{it.item}</div>
-                <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.5 }}>{it.tekst}</div>
+                <div style={{ fontWeight: 700, color: "#fff", fontSize: "13px", marginBottom: "2px" }}>{it.item}</div>
+                <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.5 }}>{it.tekst}</div>
               </div>
             ))}
           </div>
         ))}
       </Collapse>
-      <Collapse title="Temperatuur" color="#FFD60A" icon={Icons.heart}>
-        <div style={{ fontSize: "15px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }}>
-          Neonaat: <strong style={{ color: "#FFD60A" }}>27°C</strong> — Anders: <strong style={{ color: "#FFD60A" }}>24°C</strong>
+      <Collapse title="Temperatuur" color="#F39C12" icon={Icons.heart}>
+        <div style={{ fontSize: "14px", color: "#ccc", lineHeight: 1.6 }}>
+          Neonaat: <strong style={{ color: "#F39C12" }}>27°C</strong> — Anders: <strong style={{ color: "#F39C12" }}>24°C</strong>
         </div>
-        <div style={{ fontSize: "13px", color: "#FF9F0A", marginTop: "6px", fontStyle: "italic" }}>
+        <div style={{ fontSize: "12px", color: "#E67E22", marginTop: "6px", fontStyle: "italic" }}>
           ⚠ OK 7 en 8: max 25°C (i.v.m. röntgenbuis-calibratie)
         </div>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.6)", marginTop: "8px" }}>
+        <div style={{ fontSize: "13px", color: "#aaa", marginTop: "8px" }}>
           {"<"}10 kg: Neoslangen · {">"}10 kg: Volwassenslangen (evt. kleine 1L ballon)
         </div>
       </Collapse>
-      <Collapse title="Formules" color="#FFD60A" icon={Icons.calc}>
+      <Collapse title="Formules" color="#F39C12" icon={Icons.calc}>
         {KINDER_FORMULES.map((f, i) => (
           <div key={i} style={{
             display: "flex",
             justifyContent: "space-between",
             padding: "8px 0",
-            borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+            borderBottom: "1px solid rgba(255,255,255,0.06)",
           }}>
-            <span style={{ color: "rgba(235,235,245,0.8)", fontSize: "15px" }}>{f.formule}</span>
-            <span style={{ fontFamily: "inherit", color: "#FFD60A", fontWeight: 600, fontSize: "14px" }}>{f.berekening}</span>
+            <span style={{ color: "#ccc", fontSize: "14px" }}>{f.formule}</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#F39C12", fontWeight: 600, fontSize: "13px" }}>{f.berekening}</span>
           </div>
         ))}
       </Collapse>
-      <Collapse title="Vochtbeleid" color="#FFD60A" icon={Icons.droplet}>
+      <Collapse title="Vochtbeleid" color="#F39C12" icon={Icons.droplet}>
         {KINDER_VOCHT.map((v, i) => (
           <div key={i} style={{
             display: "flex",
             justifyContent: "space-between",
             padding: "8px 0",
-            borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+            borderBottom: "1px solid rgba(255,255,255,0.06)",
             gap: "12px",
           }}>
-            <span style={{ color: "rgba(235,235,245,0.8)", fontSize: "14px" }}>{v.item}</span>
-            <span style={{ fontFamily: "inherit", color: "#FFD60A", fontSize: "13px", textAlign: "right", maxWidth: "62%" }}>{v.waarde}</span>
+            <span style={{ color: "#ccc", fontSize: "13px" }}>{v.item}</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#F39C12", fontSize: "12px", textAlign: "right", maxWidth: "62%" }}>{v.waarde}</span>
           </div>
         ))}
       </Collapse>
-      <Collapse title="Naloxon bij ademdepressie" color="#FF453A" icon={Icons.pill}>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }}>
+      <Collapse title="Naloxon bij ademdepressie" color="#E74C3C" icon={Icons.pill}>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6 }}>
           <div>Staak medicijntoediening, meet sedatiescore + SpO2.</div>
-          <div style={{ marginTop: "6px" }}><span style={{ fontFamily: "inherit", color: "#FF453A", fontWeight: 700 }}>0,2–0,4 mg IV</span>, titreren naar effect tot max. 1 mg.</div>
-          <div style={{ marginTop: "4px", fontSize: "13px", color: "rgba(235,235,245,0.6)" }}>Op verkoever: verdunnen met 9 ml NaCl 0,9% en titreren met 1-2 ml (= 0,04-0,08 mg) per keer. Geen verbetering → overleg supervisor/zaalarts.</div>
+          <div style={{ marginTop: "6px" }}><span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#E74C3C", fontWeight: 700 }}>0,2–0,4 mg IV</span>, titreren naar effect tot max. 1 mg.</div>
+          <div style={{ marginTop: "4px", fontSize: "12px", color: "#888" }}>Op verkoever: verdunnen met 9 ml NaCl 0,9% en titreren met 1-2 ml (= 0,04-0,08 mg) per keer. Geen verbetering → overleg supervisor/zaalarts.</div>
         </div>
       </Collapse>
-      <Collapse title="Normaalwaarden vitale parameters" color="#FFD60A" icon={Icons.heart}>
+      <Collapse title="Normaalwaarden vitale parameters" color="#F39C12" icon={Icons.heart}>
         <div style={{ overflowX: "auto" }}>
           <TableRow cells={["Leeftijd", "Pols", "SBD ↓", "Adem/min"]} header />
           {KINDER_VITAAL.map((v, i) => (
@@ -4677,7 +4806,7 @@ function ZakkaartApp() {
           ))}
         </div>
       </Collapse>
-      <Collapse title="Kindermedicatie" color="#FFD60A" icon={Icons.pill}>
+      <Collapse title="Kindermedicatie" color="#F39C12" icon={Icons.pill}>
         <div style={{ overflowX: "auto" }}>
           <TableRow cells={["Medicament", "Inductie", "Onderhoud"]} header />
           {KINDERMEDICATIE.map((m, i) => (
@@ -4685,55 +4814,55 @@ function ZakkaartApp() {
           ))}
         </div>
       </Collapse>
-      <Collapse title="Noodmedicatie kinderen" color="#FF453A" icon={Icons.pill}>
+      <Collapse title="Noodmedicatie kinderen" color="#E74C3C" icon={Icons.pill}>
         {NOODMEDICATIE.map((m, i) => (
           <div key={i} style={{
             padding: "8px 0 8px 8px",
-            borderBottom: i < NOODMEDICATIE.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
-            borderLeft: `4px solid ${getMedKleur(m.med)?.bg || "#FF453A"}`,
+            borderBottom: i < NOODMEDICATIE.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
+            borderLeft: `4px solid ${getMedKleur(m.med)?.bg || "#E74C3C"}`,
           }}>
             <div style={{ fontWeight: 700, color: "#fff" }}>{m.med}</div>
-            <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.6)" }}>
-              <span style={{ fontFamily: "inherit", color: "#FF453A" }}>{m.dosering}</span> — {m.indicatie}
+            <div style={{ fontSize: "13px", color: "#aaa" }}>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#E74C3C" }}>{m.dosering}</span> — {m.indicatie}
             </div>
           </div>
         ))}
       </Collapse>
 
-      <Collapse title="Antiemetica — PONV-profylaxe" color="#40C8E0" icon={Icons.pill}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.45)", marginBottom: "10px" }}>
+      <Collapse title="Antiemetica — PONV-profylaxe" color="#16A085" icon={Icons.pill}>
+        <div style={{ fontSize: "11px", color: "#666", marginBottom: "10px" }}>
           PONV-profylaxe kinderen — doses per kg lichaamsgewicht
         </div>
         {KINDER_ANTIEMETICA.map((m, i) => (
           <div key={i} style={{
             paddingBottom: i < KINDER_ANTIEMETICA.length - 1 ? "12px" : 0,
             marginBottom: i < KINDER_ANTIEMETICA.length - 1 ? "12px" : 0,
-            borderBottom: i < KINDER_ANTIEMETICA.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
-            borderLeft: `4px solid ${getMedKleur(m.naam)?.bg || "#40C8E0"}`,
+            borderBottom: i < KINDER_ANTIEMETICA.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
+            borderLeft: `4px solid ${getMedKleur(m.naam)?.bg || "#16A085"}`,
             paddingLeft: "8px",
           }}>
-            <div style={{ fontWeight: 700, color: "#fff", fontSize: "15px", marginBottom: "6px" }}>{m.naam}</div>
+            <div style={{ fontWeight: 700, color: "#fff", fontSize: "14px", marginBottom: "6px" }}>{m.naam}</div>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "4px 10px" }}>
               {[
                 { label: "Dosis", val: m.dosis },
                 { label: "Maximum", val: m.max },
                 { label: "Conc.", val: m.conc },
               ].filter(r => r.val && r.val !== "—").map((row, j) => (
-                <div key={j} style={{ fontSize: "13px" }}>
-                  <span style={{ color: "rgba(235,235,245,0.45)" }}>{row.label}: </span>
-                  <span style={{ fontFamily: "inherit", color: "#40C8E0" }}>{row.val}</span>
+                <div key={j} style={{ fontSize: "12px" }}>
+                  <span style={{ color: "#666" }}>{row.label}: </span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#16A085" }}>{row.val}</span>
                 </div>
               ))}
             </div>
             {m.opmerking && (
               <div style={{
                 marginTop: "6px",
-                fontSize: "13px",
-                color: "#FFD60A",
-                background: "rgba(255,214,10,0.06)",
+                fontSize: "12px",
+                color: "#F39C12",
+                background: "rgba(243,156,18,0.06)",
                 padding: "4px 8px",
                 borderRadius: "6px",
-                border: "1px solid rgba(255,214,10,0.12)",
+                border: "1px solid rgba(243,156,18,0.12)",
               }}>💡 {m.opmerking}</div>
             )}
           </div>
@@ -4771,33 +4900,33 @@ function ZakkaartApp() {
         borderRadius: "14px",
         padding: "16px",
         marginBottom: "16px",
-        border: "1px solid rgba(255,69,58,0.2)",
+        border: "1px solid rgba(192,57,43,0.2)",
       }}>
-        <SectionTitle color="#FF453A">Specialistische reanimatie (ALS)</SectionTitle>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+        <SectionTitle color="#E74C3C">Specialistische reanimatie (ALS)</SectionTitle>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
           <strong style={{ color: "#fff" }}>Schokbaar (VF/VT):</strong> 1 schok → 2 min BLS → herhaal.
           <strong style={{ color: "#fff" }}> AUMC volwassenen: eerste schok 200 J, daarna 360 J.</strong> Kinderen {"<"}50 kg: 4 J/kg.
           Bij 3e blok adrenaline 1 mg + amiodaron 300 mg; herhaal elke 2 blokken; 5e blok nogmaals amiodaron 150 mg.
         </div>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7, marginTop: "10px" }}>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.7, marginTop: "10px" }}>
           <strong style={{ color: "#fff" }}>Niet-schokbaar (PEA/Asystolie):</strong> Adrenaline 1 mg vanaf 1e blok, daarna elke 2 blokken (3e, 5e …). Kinderen 10 µg/kg (max 1 mg) elke 3–5 min.
         </div>
       </div>
-      <Collapse title="Tijdens reanimatie" color="#FF453A" icon={Icons.zap}>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+      <Collapse title="Tijdens reanimatie" color="#E74C3C" icon={Icons.zap}>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
           Kwalitatief hoogwaardige thoraxcompressies · Minimaliseer onderbrekingen · Zuurstof toedienen ·
           Ononderbroken compressies na geavanceerde luchtwegtechniek · Vasculaire toegang (IV/IO) ·
           Adrenaline elke 3–5 min · Capnografie gebruiken
         </div>
       </Collapse>
-      <Collapse title="Post-ROSC" color="#30D158" icon={Icons.heart}>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+      <Collapse title="Post-ROSC" color="#2ECC71" icon={Icons.heart}>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
           ABCDE benadering · SaO₂ 94–98% · Normale PaCO₂ · 12-afleidingen ECG ·
           Behandel onderliggende oorzaak · Doelgericht temperatuurmanagement
         </div>
       </Collapse>
 
-      <Collapse title="4H's + 4T's — Tik voor details" color="#FF453A" icon={Icons.alert}>
+      <Collapse title="4H's + 4T's — Tik voor details" color="#E74C3C" icon={Icons.alert}>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "6px" }}>
           {ALS_REVERSIBEL_KORT.map((label, i) => {
             const items = labelToItems[label] || [];
@@ -4808,11 +4937,11 @@ function ZakkaartApp() {
                 onClick={() => toggleALS(items[0])}
                 style={{
                   padding: "10px 10px",
-                  background: isActive ? "rgba(255,69,58,0.25)" : "rgba(255,69,58,0.08)",
+                  background: isActive ? "rgba(231,76,60,0.25)" : "rgba(231,76,60,0.08)",
                   borderRadius: "8px",
                   fontSize: "13px",
-                  color: isActive ? "#fff" : "rgba(235,235,245,0.8)",
-                  border: isActive ? "1.5px solid rgba(255,69,58,0.5)" : "1px solid rgba(255,69,58,0.12)",
+                  color: isActive ? "#fff" : "#ddd",
+                  border: isActive ? "1.5px solid rgba(231,76,60,0.5)" : "1px solid rgba(231,76,60,0.12)",
                   cursor: "pointer",
                   fontFamily: "inherit",
                   textAlign: "left",
@@ -4837,7 +4966,7 @@ function ZakkaartApp() {
               marginBottom: "8px",
               borderRadius: "12px",
               overflow: "hidden",
-              border: `1px solid ${isOpen ? item.kleur + '40' : 'rgba(118,118,128,0.24)'}`,
+              border: `1px solid ${isOpen ? item.kleur + '40' : 'rgba(255,255,255,0.06)'}`,
               transition: "border-color 0.2s ease",
             }}
           >
@@ -4848,7 +4977,7 @@ function ZakkaartApp() {
                 padding: "12px 14px",
                 background: isOpen
                   ? `linear-gradient(135deg, ${item.kleur}20, ${item.kleur}08)`
-                  : "rgba(118,118,128,0.18)",
+                  : "rgba(255,255,255,0.03)",
                 border: "none",
                 cursor: "pointer",
                 display: "flex",
@@ -4867,7 +4996,7 @@ function ZakkaartApp() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: "12px",
+                  fontSize: "11px",
                   fontWeight: 900,
                   flexShrink: 0,
                   color: isOpen ? "#fff" : item.kleur,
@@ -4875,13 +5004,13 @@ function ZakkaartApp() {
                 }}>{item.categorie}</span>
                 <span style={{
                   fontWeight: isOpen ? 700 : 500,
-                  fontSize: "15px",
-                  color: isOpen ? "#fff" : "rgba(235,235,245,0.8)",
+                  fontSize: "14px",
+                  color: isOpen ? "#fff" : "#bbb",
                 }}>{item.titel}</span>
               </div>
               <span style={{
-                fontSize: "17px",
-                color: "rgba(235,235,245,0.45)",
+                fontSize: "16px",
+                color: "#555",
                 transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
                 transition: "transform 0.2s ease",
               }}>›</span>
@@ -4893,8 +5022,8 @@ function ZakkaartApp() {
               }}>
                 {item.acties.map((a, j) => (
                   <div key={j} style={{
-                    fontSize: "14px",
-                    color: "rgba(235,235,245,0.8)",
+                    fontSize: "13px",
+                    color: "#ccc",
                     padding: "4px 0 4px 18px",
                     position: "relative",
                     lineHeight: 1.6,
@@ -4913,11 +5042,11 @@ function ZakkaartApp() {
         );
       })}
 
-      <Collapse title="Kinderen beademingsfrequentie" color="#FFD60A" icon={Icons.wind}>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+      <Collapse title="Kinderen beademingsfrequentie" color="#F39C12" icon={Icons.wind}>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
           Zuigeling: 25/min · 1–8 jr: 20/min · 8–12 jr: 15/min · {">"}12 jr: 10/min
         </div>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7, marginTop: "8px" }}>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.7, marginTop: "8px" }}>
           Initieel 5 beademingen. Verhouding: volwassenen 30:2, kinderen 15:2.
         </div>
       </Collapse>
@@ -4927,69 +5056,69 @@ function ZakkaartApp() {
 
   const renderSpoed = () => (
     <div>
-      <Collapse title="Noodknop" color="#FF453A" icon={Icons.alert}>
+      <Collapse title="Noodknop" color="#E74C3C" icon={Icons.alert}>
         {NOODKNOP_INFO.map((n, i) => (
           <div key={i} style={{ marginBottom: "12px" }}>
-            <div style={{ fontWeight: 700, color: "#FF453A", fontSize: "14px" }}>{n.locatie}</div>
-            <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.5, marginTop: "4px" }}>{n.tekst}</div>
+            <div style={{ fontWeight: 700, color: "#E74C3C", fontSize: "13px" }}>{n.locatie}</div>
+            <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.5, marginTop: "4px" }}>{n.tekst}</div>
           </div>
         ))}
         <div style={{
-          background: "rgba(255,69,58,0.12)",
+          background: "rgba(231,76,60,0.12)",
           borderRadius: "8px",
           padding: "10px",
-          fontSize: "13px",
-          color: "#FF453A",
+          fontSize: "12px",
+          color: "#E74C3C",
           lineHeight: 1.5,
           marginTop: "8px",
-          border: "1px solid rgba(255,69,58,0.2)",
+          border: "1px solid rgba(231,76,60,0.2)",
         }}>
           ⚠️ Alleen indrukken op aanwijzing van anesthesioloog, anesthesiemedewerker of operateur.
         </div>
       </Collapse>
-      <Collapse title="Spoedbundel (fysiek + QR)" color="#0A84FF" icon={Icons.clipboard}>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }}>
-          De spoedbundels liggen in de <span style={{ color: "#63E6E2", fontWeight: 700 }}>onderste lade</span> (met de sticker "spoedbundel").
+      <Collapse title="Spoedbundel (fysiek + QR)" color="#3498DB" icon={Icons.clipboard}>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6 }}>
+          De spoedbundels liggen in de <span style={{ color: "#1ABC9C", fontWeight: 700 }}>onderste lade</span> (met de sticker "spoedbundel").
           Houd deze lade hiervoor gereserveerd.
           <br /><br />
-          Op elke OK hangen <span style={{ color: "#63E6E2", fontWeight: 700 }}>QR-codes</span> waarmee je de spoedbundel op je telefoon opent:
+          Op elke OK hangen <span style={{ color: "#1ABC9C", fontWeight: 700 }}>QR-codes</span> waarmee je de spoedbundel op je telefoon opent:
           <br />
           🟦 vierkantje = volwassenen &nbsp;·&nbsp; 🐟 visje = kind
           <br />
           Geplakt onder de pc op de muur, en op het dagcentrum bij de intercom.
           <br /><br />
-          <span style={{ color: "#63E6E2" }}>Digitaal nalezen?</span> Gebruik de knoppen
-          "Spoedbundel volwassenen" / "Spoedbundel kind" boven aan het startscherm.
+          <span style={{ color: "#1ABC9C" }}>Digitaal nalezen?</span> Gebruik de knoppen
+          "Spoedbundel volw." / "Spoedbundel kind" boven aan het startscherm.
         </div>
       </Collapse>
-      <Collapse title="Moeilijke Luchtwegkar (MLK)" color="#BF5AF2" icon={Icons.wind}>
+      <Collapse title="Moeilijke Luchtwegkar (MLK)" color="#9B59B6" icon={Icons.wind}>
         {MLK_INFO.map((m, i) => (
           <div key={i} style={{ marginBottom: "10px" }}>
-            <div style={{ fontWeight: 700, color: "#BF5AF2", fontSize: "14px" }}>{m.locatie}</div>
-            <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.5, marginTop: "4px" }}>{m.tekst}</div>
+            <div style={{ fontWeight: 700, color: "#9B59B6", fontSize: "13px" }}>{m.locatie}</div>
+            <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.5, marginTop: "4px" }}>{m.tekst}</div>
           </div>
         ))}
       </Collapse>
-      <Collapse title="Prik-, snij-, bijt- & spataccident" color="#FF9F0A" icon={Icons.alert}>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }}>
-          <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", marginBottom: "12px" }}>
+      <Collapse title="Prik-, snij-, bijt- & spataccident" color="#E67E22" icon={Icons.alert}>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6 }}>
+          <div style={{ fontSize: "12px", color: "#aaa", marginBottom: "12px" }}>
             Bij accident met humaan bloed, weefsel of vocht — risico op Hepatitis B, Hepatitis C en/of HIV.
           </div>
 
           <div style={{ background: "rgba(231,126,34,0.1)", border: "1px solid rgba(231,126,34,0.25)", borderRadius: "10px", padding: "10px 12px", marginBottom: "14px" }}>
-            <div style={{ fontWeight: 700, color: "#FF9F0A", marginBottom: "6px" }}>📞 Melden</div>
-            <div><span style={{ color: "#fff", fontWeight: 700 }}>08.00–16.30 uur:</span> direct bij Arbodienst Amsterdam UMC via <span style={{ fontFamily: "inherit", color: "#fff" }}>020-566 20 83</span>.</div>
-            <div style={{ marginTop: "6px" }}><span style={{ color: "#fff", fontWeight: 700 }}>Buiten kantooruren:</span> meld je <span style={{ color: "#FF453A", fontWeight: 700 }}>FYSIEK</span> op de Spoedeisende Hulp. Neem, indien brononderzoek geïndiceerd, de geëtiketteerde buizen bloed mee naar de SEH.</div>
+            <div style={{ fontWeight: 700, color: "#E67E22", marginBottom: "6px" }}>📞 Melden</div>
+            <div><span style={{ color: "#fff", fontWeight: 700 }}>08.00–16.30 uur:</span> direct bij Arbodienst Amsterdam UMC via <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#fff" }}>020-566 20 83</span>.</div>
+            <div style={{ marginTop: "6px" }}><span style={{ color: "#fff", fontWeight: 700 }}>Buiten kantooruren:</span> meld je <span style={{ color: "#E74C3C", fontWeight: 700 }}>FYSIEK</span> op de Spoedeisende Hulp. Neem, indien brononderzoek geïndiceerd, de geëtiketteerde buizen bloed mee naar de SEH.</div>
           </div>
 
-          <div style={{ fontWeight: 700, color: "#FF9F0A", marginBottom: "6px" }}>Wat te doen</div>
+          <div style={{ fontWeight: 700, color: "#E67E22", marginBottom: "6px" }}>Wat te doen</div>
           <ol style={{ margin: "0 0 14px 18px", padding: 0 }}>
             <li>Wond goed laten doorbloeden of uitknijpen</li>
             <li>Wond afspoelen met water</li>
             <li>Wond desinfecteren met Jodium of Chloorhexidinetinctuur</li>
           </ol>
 
-          <div style={{ fontWeight: 700, color: "#FF9F0A", marginBottom: "6px" }}>Risicomateriaal</div>
+          <div style={{ fontWeight: 700, color: "#E67E22", marginBottom: "6px" }}>Risicomateriaal</div>
           <ol style={{ margin: "0 0 14px 18px", padding: 0 }}>
             <li>Bloed</li>
             <li>Punctie- of drainagevocht</li>
@@ -5001,7 +5130,7 @@ function ZakkaartApp() {
             <li>Cellijnen, weefsel- en orgaanculturen, mogelijk besmet met bloed-overdraagbare virussen</li>
           </ol>
 
-          <div style={{ fontWeight: 700, color: "#FF9F0A", marginBottom: "6px" }}>Brononderzoek</div>
+          <div style={{ fontWeight: 700, color: "#E67E22", marginBottom: "6px" }}>Brononderzoek</div>
           <div style={{ marginBottom: "10px" }}>
             Bloedonderzoek bij de bron vereist <span style={{ color: "#fff", fontWeight: 700 }}>toestemming</span> van de bron of zijn/haar vertegenwoordiger. Lukt dat niet, overleg dan met de hoofdbehandelaar van de (bron)patiënt.
           </div>
@@ -5016,7 +5145,7 @@ function ZakkaartApp() {
             De hoofdbehandelaar van de bronpatiënt ordert de bronbloedonderzoeken zelf in EPIC o.v.v. <span style={{ color: "#fff", fontWeight: 700 }}>prikaccident</span> en voorziet de buizen van etiketten.
           </div>
 
-          <div style={{ background: "rgba(255,69,58,0.1)", border: "1px solid rgba(255,69,58,0.25)", borderRadius: "10px", padding: "10px 12px", color: "#FF453A", fontWeight: 600 }}>
+          <div style={{ background: "rgba(192,57,43,0.1)", border: "1px solid rgba(192,57,43,0.25)", borderRadius: "10px", padding: "10px 12px", color: "#E74C3C", fontWeight: 600 }}>
             Na gebruik de 2 serumbuizen aanvullen — verkoever kast 22, lade 7B.
           </div>
         </div>
@@ -5032,8 +5161,8 @@ function ZakkaartApp() {
           <button
             onClick={() => setSelectedPerson(null)}
             style={{
-              background: "none", border: "none", color: "#0A84FF",
-              fontSize: "14px", cursor: "pointer", padding: "0 0 12px 0",
+              background: "none", border: "none", color: "#3498DB",
+              fontSize: "13px", cursor: "pointer", padding: "0 0 12px 0",
               fontFamily: "inherit", display: "flex", alignItems: "center", gap: "4px",
             }}
           >← Alle leidinggevenden</button>
@@ -5045,16 +5174,16 @@ function ZakkaartApp() {
     return (
       <div>
         {LEIDINGGEVENDEN.map((p, i) => <PersonCard key={i} p={p} />)}
-        <Collapse title="Vertrouwenspersoon" color="#30D158" icon={Icons.users}>
-          <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }}>
+        <Collapse title="Vertrouwenspersoon" color="#2ECC71" icon={Icons.users}>
+          <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6 }}>
             vertrouwenspersonen@amsterdamumc.nl
           </div>
-          <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", marginTop: "8px" }}>
+          <div style={{ fontSize: "12px", color: "#aaa", marginTop: "8px" }}>
             App: #zouikwatzeggen (App Store / Play Store)
           </div>
         </Collapse>
-        <Collapse title="Peersupport" color="#FF9F0A" icon={Icons.users}>
-          <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }}>
+        <Collapse title="Peersupport" color="#E67E22" icon={Icons.users}>
+          <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6 }}>
             care4ourown-anest@amsterdamumc.nl
           </div>
         </Collapse>
@@ -5064,34 +5193,34 @@ function ZakkaartApp() {
 
   const renderEPAs = () => (
     <div>
-      <Collapse title="Supervisieniveaus" color="#63E6E2" defaultOpen={true} icon={Icons.book}>
+      <Collapse title="Supervisieniveaus" color="#1ABC9C" defaultOpen={true} icon={Icons.book}>
         {SUPERVISIE.map((s, i) => (
           <div key={i} style={{
             display: "flex",
             gap: "12px",
             padding: "10px 0",
-            borderBottom: i < SUPERVISIE.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+            borderBottom: i < SUPERVISIE.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
             alignItems: "flex-start",
           }}>
             <span style={{
               width: "32px",
               height: "32px",
               borderRadius: "8px",
-              background: s.niveau === 4 ? "#63E6E2" : `rgba(99,230,226,${0.15 + s.niveau * 0.1})`,
+              background: s.niveau === 4 ? "#1ABC9C" : `rgba(26,188,156,${0.15 + s.niveau * 0.1})`,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               fontWeight: 900,
-              fontSize: "16px",
+              fontSize: "15px",
               flexShrink: 0,
-              color: s.niveau === 4 ? "#fff" : "#63E6E2",
+              color: s.niveau === 4 ? "#fff" : "#1ABC9C",
             }}>{s.niveau}</span>
-            <span style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }}>{s.tekst}</span>
+            <span style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6 }}>{s.tekst}</span>
           </div>
         ))}
       </Collapse>
 
-      <Collapse title="Bewijsinstrumenten EPA's" color="#63E6E2" icon={Icons.clipboard}>
+      <Collapse title="Bewijsinstrumenten EPA's" color="#1ABC9C" icon={Icons.clipboard}>
         {[
           {
             naam: "KPE van dienst",
@@ -5123,22 +5252,22 @@ function ZakkaartApp() {
             desc: "Registratieformulier om de uren bij te houden die gemaakt zijn voor de EOL.",
           },
         ].map((item, i) => (
-          <div key={i} style={{ padding: "10px 0", borderBottom: "0.5px solid rgba(84,84,88,0.65)" }}>
-            <div style={{ fontWeight: 700, color: "#63E6E2", fontSize: "15px", marginBottom: "4px" }}>{item.naam}</div>
-            <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }}>{item.desc}</div>
+          <div key={i} style={{ padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+            <div style={{ fontWeight: 700, color: "#1ABC9C", fontSize: "14px", marginBottom: "4px" }}>{item.naam}</div>
+            <div style={{ fontSize: "13px", color: "#bbb", lineHeight: 1.6 }}>{item.desc}</div>
             {item.vragen && (
               <div style={{ marginTop: "10px" }}>
-                <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "rgba(235,235,245,0.45)", marginBottom: "6px" }}>Onderwerpen case based discussie</div>
+                <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1px", color: "#555", marginBottom: "6px" }}>Onderwerpen case based discussie</div>
                 {CBD_VRAGEN.map((v, j) => (
                   <div key={j} style={{
-                    background: "rgba(99,230,226,0.06)",
-                    borderLeft: "2px solid #63E6E2",
+                    background: "rgba(26,188,156,0.06)",
+                    borderLeft: "2px solid #1ABC9C",
                     padding: "8px 10px",
                     marginBottom: "6px",
                     borderRadius: "0 6px 6px 0",
                   }}>
-                    <div style={{ fontSize: "13px", color: "#fff", fontWeight: 600, marginBottom: "2px" }}>{v.vraag}</div>
-                    <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)" }}>{v.doel}</div>
+                    <div style={{ fontSize: "12px", color: "#fff", fontWeight: 600, marginBottom: "2px" }}>{v.vraag}</div>
+                    <div style={{ fontSize: "11px", color: "#888" }}>{v.doel}</div>
                   </div>
                 ))}
               </div>
@@ -5147,43 +5276,43 @@ function ZakkaartApp() {
         ))}
       </Collapse>
 
-      <Collapse title="Tijdlijn — streefmoment niveau 4" color="#63E6E2" icon={Icons.calendar}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 12px", marginBottom: "10px", fontSize: "12px" }}>
+      <Collapse title="Tijdlijn — streefmoment niveau 4" color="#1ABC9C" icon={Icons.calendar}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 12px", marginBottom: "10px", fontSize: "11px" }}>
           {["geel", "blauw", "groen", "roze", "rood"].map(cat => (
-            <span key={cat} style={{ display: "flex", alignItems: "center", gap: "5px", color: "rgba(235,235,245,0.6)" }}>
+            <span key={cat} style={{ display: "flex", alignItems: "center", gap: "5px", color: "#aaa" }}>
               <i style={{ width: "11px", height: "11px", borderRadius: "3px", background: EPA_CAT_KLEUR[cat], display: "inline-block" }} />
               {EPA_CAT_LABEL[cat]}
             </span>
           ))}
         </div>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginBottom: "8px", lineHeight: 1.5 }}>
+        <div style={{ fontSize: "11px", color: "#888", marginBottom: "8px", lineHeight: 1.5 }}>
           Elk halfjaar = 2 kolommen. De balk loopt tot het halfjaar waarin je <b style={{ color: "#fff" }}>niveau 4</b> (de <b style={{ color: "#fff" }}>4</b>) hoort te bereiken. De kleur geeft de complexiteit aan.
         </div>
-        <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", border: "0.5px solid rgba(84,84,88,0.65)", borderRadius: "8px" }}>
+        <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "8px" }}>
           <div style={{ minWidth: "560px" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "100px repeat(12,minmax(0, 1fr))", background: "rgba(118,118,128,0.18)", borderBottom: "0.5px solid rgba(84,84,88,0.65)" }}>
-              <div style={{ padding: "6px 8px", fontSize: "11px", fontWeight: 700, color: "rgba(235,235,245,0.6)", fontFamily: "inherit" }}>EPA</div>
+            <div style={{ display: "grid", gridTemplateColumns: "100px repeat(12,minmax(0, 1fr))", background: "rgba(255,255,255,0.04)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+              <div style={{ padding: "6px 8px", fontSize: "10px", fontWeight: 700, color: "#888", fontFamily: "'JetBrains Mono', monospace" }}>EPA</div>
               {[1, 2, 3, 4, 5, 6].map(hj => (
-                <div key={hj} style={{ gridColumn: "span 2", textAlign: "center", padding: "6px 0", fontSize: "11px", fontWeight: 700, color: "rgba(235,235,245,0.6)", borderLeft: "2px solid rgba(118,118,128,0.32)" }}>{hj}e hj</div>
+                <div key={hj} style={{ gridColumn: "span 2", textAlign: "center", padding: "6px 0", fontSize: "10px", fontWeight: 700, color: "#888", borderLeft: "2px solid rgba(255,255,255,0.14)" }}>{hj}e hj</div>
               ))}
             </div>
             {EPA_TIJDSCHEMA.map((e, ri) => {
               const c = EPA_CAT_KLEUR[e.cat];
               return (
-                <div key={ri} style={{ display: "grid", gridTemplateColumns: "100px repeat(12,minmax(0, 1fr))", borderBottom: ri < EPA_TIJDSCHEMA.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none" }}>
+                <div key={ri} style={{ display: "grid", gridTemplateColumns: "100px repeat(12,minmax(0, 1fr))", borderBottom: ri < EPA_TIJDSCHEMA.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "5px", padding: "0 6px", minHeight: "26px", overflow: "hidden" }}>
                     <span style={{ width: "10px", height: "10px", borderRadius: "3px", background: c, flexShrink: 0 }} />
-                    <span style={{ fontFamily: "inherit", fontSize: "11px", color: "rgba(235,235,245,0.8)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.code}</span>
+                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "9.5px", color: "#ccc", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.code}</span>
                   </div>
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(h => {
                     const on = h >= e.start && h <= e.zelf;
                     const is4 = h === e.zelf;
                     return (
                       <div key={h} style={{
-                        borderLeft: h % 2 === 1 ? "2px solid rgba(118,118,128,0.32)" : "1px solid rgba(118,118,128,0.24)",
+                        borderLeft: h % 2 === 1 ? "2px solid rgba(255,255,255,0.14)" : "1px solid rgba(255,255,255,0.05)",
                         minHeight: "26px", display: "flex", alignItems: "center", justifyContent: "center",
                         background: on ? c : "transparent",
-                        color: "#fff", fontWeight: 800, fontSize: "11px",
+                        color: "#fff", fontWeight: 800, fontSize: "10px",
                       }}>{is4 ? "4" : ""}</div>
                     );
                   })}
@@ -5194,51 +5323,51 @@ function ZakkaartApp() {
         </div>
       </Collapse>
 
-      <Collapse title="Tijdschema EPA's" color="#63E6E2" icon={Icons.calendar}>
+      <Collapse title="Tijdschema EPA's" color="#1ABC9C" icon={Icons.calendar}>
         <div style={{
-          background: "rgba(99,230,226,0.08)",
-          border: "1px solid rgba(99,230,226,0.25)",
+          background: "rgba(26,188,156,0.08)",
+          border: "1px solid rgba(26,188,156,0.25)",
           borderRadius: "10px",
           padding: "12px",
           marginBottom: "12px",
         }}>
-          <div style={{ fontSize: "13px", fontWeight: 700, color: "#63E6E2", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.3px" }}>
+          <div style={{ fontSize: "12px", fontWeight: 700, color: "#1ABC9C", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "1px" }}>
             Wat betekenen de codes?
           </div>
-          <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6, marginBottom: "10px" }}>
+          <div style={{ fontSize: "12px", color: "#ccc", lineHeight: 1.6, marginBottom: "10px" }}>
             Een <b>EPA</b> (Entrustable Professional Activity) is een toevertrouwbare beroepsactiviteit: een afgebakende taak die je in de praktijk leert. Per EPA werk je toe naar <b>niveau 4</b> = de activiteit zelfstandig uitvoeren met toezicht op afstand. Het <b>streefmoment</b> geeft aan in welk halfjaar je dat niveau hoort te bereiken.
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "4px 10px", fontSize: "13px", color: "rgba(235,235,245,0.8)" }}>
-            <span style={{ fontFamily: "inherit", color: "#63E6E2", fontWeight: 700 }}>MO</span><span>Medisch Ondersteunend</span>
-            <span style={{ fontFamily: "inherit", color: "#63E6E2", fontWeight: 700 }}>AZ</span><span>Acute Zorg</span>
-            <span style={{ fontFamily: "inherit", color: "#63E6E2", fontWeight: 700 }}>AM</span><span>Anesthesiemedewerker</span>
-            <span style={{ fontFamily: "inherit", color: "#63E6E2", fontWeight: 700 }}>OA</span><span>Operatieassistent</span>
-            <span style={{ fontFamily: "inherit", color: "#63E6E2", fontWeight: 700 }}>FO</span><span>Functie-overstijgend (bijv. EPA 'Opvangen en begeleiden van de zorgvrager')</span>
-            <span style={{ fontFamily: "inherit", color: "#63E6E2", fontWeight: 700 }}>REC</span><span>Recovery (verkoeverkamer)</span>
-            <span style={{ fontFamily: "inherit", color: "#63E6E2", fontWeight: 700 }}>BAZ</span><span>Basis Acute Zorg</span>
+          <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "4px 10px", fontSize: "12px", color: "#ccc" }}>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#1ABC9C", fontWeight: 700 }}>MO</span><span>Medisch Ondersteunend</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#1ABC9C", fontWeight: 700 }}>AZ</span><span>Acute Zorg</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#1ABC9C", fontWeight: 700 }}>AM</span><span>Anesthesiemedewerker</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#1ABC9C", fontWeight: 700 }}>OA</span><span>Operatieassistent</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#1ABC9C", fontWeight: 700 }}>FO</span><span>Functie-overstijgend (bijv. EPA 'Opvangen en begeleiden van de zorgvrager')</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#1ABC9C", fontWeight: 700 }}>REC</span><span>Recovery (verkoeverkamer)</span>
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#1ABC9C", fontWeight: 700 }}>BAZ</span><span>Basis Acute Zorg</span>
           </div>
-          <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginTop: "10px", lineHeight: 1.5 }}>
-            Voorbeeld: <b style={{ color: "#63E6E2" }}>MO-AM-1</b> = Medisch Ondersteunend – Anesthesiemedewerker, EPA 1.<br/>
+          <div style={{ fontSize: "11px", color: "#888", marginTop: "10px", lineHeight: 1.5 }}>
+            Voorbeeld: <b style={{ color: "#1ABC9C" }}>MO-AM-1</b> = Medisch Ondersteunend – Anesthesiemedewerker, EPA 1.<br/>
             Codes tussen haakjes zijn alternatieve benamingen (aliassen) voor dezelfde EPA.<br/>
-            <b style={{ color: "#FFD60A" }}>BVP ✓</b> markeert de EPA's die je tijdens je beroepsvoorbereidende periode afrondt.
+            <b style={{ color: "#F39C12" }}>BVP ✓</b> markeert de EPA's die je tijdens je beroepsvoorbereidende periode afrondt.
           </div>
         </div>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.45)", marginBottom: "10px" }}>
+        <div style={{ fontSize: "11px", color: "#666", marginBottom: "10px" }}>
           Streefmoment niveau 4 per EPA — Leerjaar 1 t/m 3 (6 halfjaren)
         </div>
         {[1,2,3,4,5,6].map(hj => {
-          const kleurMap = { 1: "#D4AC0D", 2: "#D4AC0D", 3: "#FF9F0A", 4: "#FF9F0A", 5: "#0A84FF", 6: "#BF5AF2" };
+          const kleurMap = { 1: "#D4AC0D", 2: "#D4AC0D", 3: "#E67E22", 4: "#E67E22", 5: "#3498DB", 6: "#9B59B6" };
           const kleur = kleurMap[hj];
           const epas = EPA_TIJDSCHEMA.filter(e => e.niveau4HalfJaar === hj);
           const lj = hj <= 2 ? 1 : hj <= 4 ? 2 : 3;
           return (
             <div key={hj} style={{ marginBottom: "10px" }}>
               <div style={{
-                fontSize: "12px",
+                fontSize: "11px",
                 fontWeight: 700,
                 color: kleur,
                 textTransform: "uppercase",
-                letterSpacing: "0.3px",
+                letterSpacing: "1px",
                 marginBottom: "4px",
               }}>Leerjaar {lj} — {hj}e halfjaar</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
@@ -5248,11 +5377,11 @@ function ZakkaartApp() {
                     border: `1px solid ${kleur}40`,
                     borderRadius: "6px",
                     padding: "4px 8px",
-                    fontSize: "12px",
+                    fontSize: "11px",
                   }}>
-                    <span style={{ fontFamily: "inherit", color: kleur, fontWeight: 700 }}>{e.code}</span>
-                    {e.alias && <span style={{ color: "rgba(235,235,245,0.45)", marginLeft: "4px" }}>({e.alias})</span>}
-                    {e.bvp && <span style={{ marginLeft: "4px", color: "#FFD60A", fontSize: "11px" }}>BVP ✓</span>}
+                    <span style={{ fontFamily: "'JetBrains Mono', monospace", color: kleur, fontWeight: 700 }}>{e.code}</span>
+                    {e.alias && <span style={{ color: "#666", marginLeft: "4px" }}>({e.alias})</span>}
+                    {e.bvp && <span style={{ marginLeft: "4px", color: "#F39C12", fontSize: "10px" }}>BVP ✓</span>}
                   </div>
                 ))}
               </div>
@@ -5268,7 +5397,7 @@ function ZakkaartApp() {
       {/* Snel overzicht — altijd open, zodat je in één oogopslag de juiste
           isolatievorm kunt vinden voordat je 'm hieronder opent voor details. */}
       <Card>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginBottom: "10px" }}>
+        <div style={{ fontSize: "11px", color: "#888", marginBottom: "10px" }}>
           Zoek de juiste isolatievorm op basis van de voorbeelden, en tik 'm
           hieronder open voor de volledige maatregelen.
         </div>
@@ -5281,7 +5410,7 @@ function ZakkaartApp() {
       {ISOLATIE_TABEL.map((iv, i) => (
         <Collapse key={i} title={iv.type} color={iv.kleur} icon={Icons.biohazard}>
           <div style={{
-            fontSize: "13px",
+            fontSize: "12px",
             color: iv.kleur,
             fontStyle: "italic",
             marginBottom: "10px",
@@ -5291,7 +5420,7 @@ function ZakkaartApp() {
           {iv.varianten.map((v, vi) => (
             <div key={vi} style={{ marginBottom: vi < iv.varianten.length - 1 ? "10px" : "0", paddingBottom: vi < iv.varianten.length - 1 ? "10px" : "0", borderBottom: vi < iv.varianten.length - 1 ? `1px dashed ${iv.kleur}30` : "none" }}>
               {v.naam && (
-                <div style={{ fontSize: "13px", fontWeight: 700, color: iv.kleur, marginBottom: "4px" }}>{v.naam}</div>
+                <div style={{ fontSize: "12px", fontWeight: 700, color: iv.kleur, marginBottom: "4px" }}>{v.naam}</div>
               )}
               {[
                 { label: "Steriel", val: v.steriel },
@@ -5302,18 +5431,18 @@ function ZakkaartApp() {
                   display: "flex",
                   gap: "10px",
                   padding: "4px 0",
-                  fontSize: "14px",
+                  fontSize: "13px",
                 }}>
                   <span style={{
-                    color: "rgba(235,235,245,0.6)",
+                    color: "#888",
                     width: "124px",
                     flexShrink: 0,
-                    fontSize: "12px",
+                    fontSize: "11px",
                     textTransform: "uppercase",
-                    letterSpacing: "0.2px",
+                    letterSpacing: "0.5px",
                     paddingTop: "2px",
                   }}>{zw(row.label)}</span>
-                  <span style={{ color: "rgba(235,235,245,0.8)" }}>{row.val}</span>
+                  <span style={{ color: "#ccc" }}>{row.val}</span>
                 </div>
               ))}
             </div>
@@ -5330,18 +5459,18 @@ function ZakkaartApp() {
                 display: "flex",
                 gap: "10px",
                 padding: "4px 0",
-                fontSize: "14px",
+                fontSize: "13px",
               }}>
                 <span style={{
-                  color: "rgba(235,235,245,0.6)",
+                  color: "#888",
                   width: "124px",
                   flexShrink: 0,
-                  fontSize: "12px",
+                  fontSize: "11px",
                   textTransform: "uppercase",
-                  letterSpacing: "0.2px",
+                  letterSpacing: "0.5px",
                   paddingTop: "2px",
                 }}>{zw(row.label)}</span>
-                <span style={{ color: "rgba(235,235,245,0.8)" }}>{row.val}</span>
+                <span style={{ color: "#ccc" }}>{row.val}</span>
               </div>
             ))}
           </div>
@@ -5351,13 +5480,13 @@ function ZakkaartApp() {
       <Card>
         {ISOLATIE_VOETNOTEN.map((v, i) => (
           <div key={i} style={{
-            fontSize: "12px", color: i === 0 ? "#FF9F0A" : "rgba(235,235,245,0.6)",
+            fontSize: "11px", color: i === 0 ? "#E67E22" : "#888",
             lineHeight: 1.5, marginBottom: i < ISOLATIE_VOETNOTEN.length - 1 ? "8px" : 0,
           }}>
             {i === 0 && "⚠️ "}{v}
           </div>
         ))}
-        <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.45)", marginTop: "10px", textAlign: "right" }}>
+        <div style={{ fontSize: "10px", color: "#666", marginTop: "10px", textAlign: "right" }}>
           Bron: {ISOLATIE_BRON}
         </div>
       </Card>
@@ -5367,7 +5496,7 @@ function ZakkaartApp() {
   const renderPersoneel = () => (
     <div>
       <Card>
-        <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", lineHeight: 1.5 }}>
+        <div style={{ fontSize: "12px", color: "#888", lineHeight: 1.5 }}>
           Interne telefoonlijsten van AUMC. Gebruik de zoekbalk bovenaan de app
           om snel een naam, afdeling of nummer te vinden — dat doorzoekt ook
           deze lijst.
@@ -5408,7 +5537,7 @@ function ZakkaartApp() {
       age < 12 ? "Mac 2–3 / Miller 2" :
       "Mac 3 / Miller 3"
     );
-    // Prematuur/neonaat (< 3 kg op het gewichtswiel): tube-maten op gewicht, niet op leeftijd
+    // Prematuur/neonaat (< 3 kg op gewichtsroller): tube-maten op gewicht, niet op leeftijd
     const isPrematuur = hasWeight && w < 3;
     const neoBand = !isPrematuur ? null : (w < 1 ? NEONAAT_TUBES[0] : w < 2 ? NEONAAT_TUBES[1] : NEONAAT_TUBES[2]);
     const tubeMaat = isPrematuur ? neoBand.ett : ettMaat;
@@ -5416,8 +5545,8 @@ function ZakkaartApp() {
     const tubeBlad = isPrematuur ? "Miller 0" : larynxBlad;
     const tubeSonde = isPrematuur ? neoBand.sonde : maagSonde;
     const tubeKath = isPrematuur ? neoBand.katheter : blaasKatheter;
-    // Beademingskapje & LMA-maat — gedeeld tussen de losse Collapse en de Overzichtskaart.
-    // Onder 3 kg geldt de rij "Prematuur/Neonaat" uit de kapjestabel.
+    // Beademingskapje & LMA-maat — gedeeld tussen de losse Collapse en de Overzichtskaart
+    // Onder 3 kg geldt de rij "Prematuur/Neonaat" uit de kapjestabel
     const masker = isPrematuur ? MASKER_MATEN[0]
       : hasAge ? (MASKER_MATEN.find(m => age >= m.leeftijdMin && age < m.leeftijdMax) || MASKER_MATEN[MASKER_MATEN.length - 1]) : null;
     const lma = hasAge ? (LMA_MATEN.find(g => age >= g.leeftijdMin && age < g.leeftijdMax) || LMA_MATEN[LMA_MATEN.length - 1]) : null;
@@ -5427,6 +5556,7 @@ function ZakkaartApp() {
       if (!categorieGroepen[m.categorie]) categorieGroepen[m.categorie] = [];
       categorieGroepen[m.categorie].push(m);
     });
+
 
     // Curatie voor de Overzichtskaart: kernmedicatie/waarden per fase van de ingreep
     const OVERZICHT_MEDS = calcWeight ? [
@@ -5443,21 +5573,52 @@ function ZakkaartApp() {
       }).filter(Boolean),
     })) : [];
 
-    const zoom = zoomMap[settings.fontSize] || 1;
-    const ValueRow = ({ label, value, unit, sub }) => (
-      <div className="zk-kv">
-        <span className="zk-kv-label">{label}{sub && <span className="zk-kv-sub">{sub}</span>}</span>
-        <span className="zk-kv-value">{value}{unit && <small> {unit}</small>}</span>
-      </div>
-    );
-
     return (
       <div>
-        {/* Wielen: blijven in beeld tijdens het scrollen */}
-        <div className="zk-calc-head" style={{ top: `calc((44px + env(safe-area-inset-top, 0px)) / ${zoom})` }}>
-          <div className="zk-wheels">
-            <div>
-              <div className="zk-wheel-label">{t("Leeftijd", "Age")}</div>
+        {/* Sticky calculator header met trommelrollers */}
+        <div style={{
+          position: "sticky", top: "var(--zk-head-h, 0px)", zIndex: 10,
+          background: "linear-gradient(180deg, #161B22 0%, #0D1117 100%)",
+          border: `1px solid ${ACCENT}40`,
+          borderRadius: "16px",
+          padding: "14px 14px 10px",
+          marginBottom: "16px",
+          boxShadow: `0 4px 20px rgba(0,0,0,0.4), 0 0 0 1px ${ACCENT}20`,
+        }}>
+          {/* Titel */}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
+            <div style={{
+              width: "8px", height: "8px", borderRadius: "50%",
+              background: ACCENT, flexShrink: 0,
+              boxShadow: `0 0 8px ${ACCENT}`,
+            }} />
+            <div style={{ fontSize: "13px", fontWeight: 700, color: "#fff", letterSpacing: "0.5px" }}>
+              {t("Kinderdosering", "Pediatric dosing")}
+            </div>
+            {calcWeight && (
+              <button
+                onClick={() => setShowOverzichtskaart(v => !v)}
+                title={t("Overzichtskaart", "Summary card")}
+                style={{
+                  marginLeft: "auto", width: "26px", height: "26px", flexShrink: 0,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  background: showOverzichtskaart ? `${ACCENT}22` : "rgba(255,255,255,0.05)",
+                  border: `1px solid ${showOverzichtskaart ? ACCENT : "rgba(255,255,255,0.12)"}`,
+                  borderRadius: "8px", fontSize: "13px", cursor: "pointer",
+                  boxShadow: showOverzichtskaart ? `0 0 10px ${ACCENT}35` : "none",
+                  transition: "background 0.15s, border-color 0.15s, box-shadow 0.15s",
+                }}
+              >📋</button>
+            )}
+          </div>
+
+          {/* Rollers */}
+          <div style={{ display: "flex", gap: "8px", alignItems: "stretch" }}>
+            {/* Leeftijd */}
+            <div style={{ flex: 1, background: "rgba(255,255,255,0.04)", borderRadius: "12px", padding: "8px 6px 4px" }}>
+              <div style={{ fontSize: "11px", fontWeight: 700, color: ACCENT, textTransform: "uppercase", letterSpacing: "1px", textAlign: "center", marginBottom: "6px" }}>
+                {t("Leeftijd", "Age")}
+              </div>
               <ScrollPicker
                 label={t("Leeftijd", "Age")}
                 items={AGE_ITEMS}
@@ -5469,59 +5630,69 @@ function ZakkaartApp() {
                   setCalcGewichtIdx(weightIndexFor(stdW));
                   setGewichtManual(false);
                 }}
+                accentColor={ACCENT}
               />
             </div>
-            <div>
-              <div className="zk-wheel-label" style={gewichtManual ? { color: "#FFD60A" } : undefined}>
-                {gewichtManual ? t("Gewicht · handmatig", "Weight · manual") : t("Gewicht · standaard", "Weight · standard")}
+
+            {/* Divider */}
+            <div style={{ display: "flex", alignItems: "center", color: "#444", fontSize: "20px", flexShrink: 0 }}>→</div>
+
+            {/* Gewicht */}
+            <div style={{ flex: 1, background: gewichtManual ? "rgba(243,156,18,0.08)" : "rgba(255,255,255,0.04)", borderRadius: "12px", padding: "8px 6px 4px", border: gewichtManual ? "1px solid rgba(243,156,18,0.3)" : "1px solid transparent" }}>
+              <div style={{ fontSize: "11px", fontWeight: 700, color: gewichtManual ? "#F39C12" : ACCENT, textTransform: "uppercase", letterSpacing: "1px", textAlign: "center", marginBottom: "6px" }}>
+                {gewichtManual ? t("Gewicht (handmatig)", "Weight (manual)") : t("Gewicht", "Weight")}
               </div>
               <ScrollPicker
                 label={t("Gewicht", "Weight")}
                 items={WEIGHT_ITEMS}
                 selectedIndex={calcGewichtIdx}
                 onIndexChange={idx => { setCalcGewichtIdx(idx); setGewichtManual(true); }}
+                accentColor={gewichtManual ? "#F39C12" : ACCENT}
               />
             </div>
           </div>
-          <div className="zk-calc-bar">
-            <span data-calc-summary>
-              {AGE_ITEMS[calcLeeftijdIdx]?.label} · {WEIGHT_ITEMS[calcGewichtIdx]?.label}
-              {isPrematuur && ` (${Math.round(w * 1000)} g)`}
-            </span>
-            <span style={{ display: "flex", gap: "14px" }}>
-              {gewichtManual && (
-                <button type="button" className="zk-link" onClick={() => {
-                  setCalcGewichtIdx(weightIndexFor(calcStandardWeight(age)));
-                  setGewichtManual(false);
-                }}>{t("Standaardgewicht", "Standard weight")}</button>
-              )}
-              {calcWeight && (
-                <button type="button" className="zk-link" aria-pressed={showOverzichtskaart} onClick={() => setShowOverzichtskaart(v => !v)}>
-                  {showOverzichtskaart ? t("Verberg overzicht", "Hide summary") : t("Overzicht", "Summary")}
-                </button>
-              )}
+
+          {/* Samenvatting huidig gewicht */}
+          <div data-calc-summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginTop: "10px", padding: "8px 12px", background: "rgba(255,255,255,0.04)", borderRadius: "8px" }}>
+            <span style={{ fontSize: "12px", color: "#666" }}>{AGE_ITEMS[calcLeeftijdIdx]?.label}</span>
+            {gewichtManual && (
+              <button
+                type="button"
+                onClick={() => { setCalcGewichtIdx(weightIndexFor(calcStandardWeight(age))); setGewichtManual(false); }}
+                style={{ marginLeft: "auto", background: "none", border: "none", color: "#3498DB", fontSize: "12px", cursor: "pointer", fontFamily: "inherit", padding: "2px 0" }}
+              >{t("Standaardgewicht", "Standard weight")}</button>
+            )}
+            <span style={{ fontSize: "13px", fontWeight: 700, color: "#fff", fontFamily: "'JetBrains Mono', monospace" }}>
+              {WEIGHT_ITEMS[calcGewichtIdx]?.label}
+              {isPrematuur && <span style={{ fontSize: "11px", color: "#888", fontWeight: 400, marginLeft: "4px" }}>({Math.round(w * 1000)} g)</span>}
+              {!gewichtManual && <span style={{ fontSize: "10px", color: "#444", marginLeft: "4px" }}>std</span>}
             </span>
           </div>
         </div>
 
         {isPrematuur && (
-          <div className="zk-notice" data-neonaat-melding>
-            <strong>Prematuur of neonaat ({kg(w)} kg).</strong> De doseringen hieronder zijn kale rekenwaarden per kilo. Ze zijn niet
-            gecontroleerd voor deze groep. Overleg met de (kinder)anesthesioloog.
+          <div data-neonaat-melding style={{
+            background: "rgba(243,156,18,0.08)", border: "1px solid rgba(243,156,18,0.3)", borderLeft: "4px solid #F39C12",
+            borderRadius: "10px", padding: "10px 12px", marginBottom: "12px", fontSize: "12px", color: "#ccc", lineHeight: 1.5,
+          }}>
+            ⚠ <strong style={{ color: "#F39C12" }}>Prematuur of neonaat ({kg(w)} kg).</strong> De doseringen hieronder zijn kale rekenwaarden per kilo.
+            Ze zijn niet gecontroleerd voor deze groep. Overleg met de (kinder)anesthesioloog.
           </div>
         )}
 
         {/* Overzichtskaart: compacte samenvatting van kernwaarden per fase */}
         {showOverzichtskaart && calcWeight && (
           <Card>
-            <SectionTitle>
-              {t("Overzicht", "Summary")} — {AGE_ITEMS[calcLeeftijdIdx]?.label} · {WEIGHT_ITEMS[calcGewichtIdx]?.label}
+            <SectionTitle color={ACCENT}>
+              📋 {t("Overzicht", "Summary")} — {AGE_ITEMS[calcLeeftijdIdx]?.label} · {WEIGHT_ITEMS[calcGewichtIdx]?.label}
             </SectionTitle>
 
             {/* Luchtweg */}
             {(hasAge || isPrematuur) && (
               <div style={{ marginBottom: "14px" }}>
-                <div className="zk-cap" style={{ color: "#FFD60A" }}>{t("Luchtweg", "Airway")}</div>
+                <div style={{ fontSize: "10px", fontWeight: 700, color: "#F39C12", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "6px" }}>
+                  {t("Luchtweg", "Airway")}
+                </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                   {[
                     { label: "ETT", waarde: tubeMaat, eenheid: "" },
@@ -5529,9 +5700,12 @@ function ZakkaartApp() {
                     { label: "Kapje", waarde: masker?.maat, eenheid: "" },
                     { label: "LMA", waarde: lma?.maat, eenheid: "" },
                   ].filter(x => x.waarde != null).map((x, i) => (
-                    <div key={i} style={{ background: "rgba(118,118,128,0.24)", borderRadius: "8px", padding: "6px 10px" }}>
-                      <span style={{ fontWeight: 600, color: "#FFD60A", fontSize: "15px" }}>{x.waarde}{x.eenheid}</span>
-                      <span style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginLeft: "5px" }}>{x.label}</span>
+                    <div key={i} style={{
+                      background: "rgba(243,156,18,0.08)", borderRadius: "8px", padding: "6px 10px",
+                      border: "1px solid rgba(243,156,18,0.15)",
+                    }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, color: "#F39C12", fontSize: "13px" }}>{x.waarde}{x.eenheid}</span>
+                      <span style={{ fontSize: "10px", color: "#888", marginLeft: "5px" }}>{x.label}</span>
                     </div>
                   ))}
                 </div>
@@ -5541,22 +5715,29 @@ function ZakkaartApp() {
             {/* Medicatie per fase */}
             {OVERZICHT_MEDS.map((groep, gi) => (
               <div key={gi} style={{ marginBottom: gi < OVERZICHT_MEDS.length - 1 ? "14px" : 0 }}>
-                <div className="zk-cap" style={{ color: groep.fase === "Nood" ? "#FF453A" : ACCENT }}>{t(groep.fase, groep.fase)}</div>
+                <div style={{
+                  fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "1px", marginBottom: "6px",
+                  color: groep.fase === "Nood" ? "#E74C3C" : ACCENT,
+                }}>
+                  {t(groep.fase, groep.fase)}
+                </div>
                 {groep.items.map((it, ii) => (
                   <div key={ii} style={{
-                    display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "10px",
-                    padding: "7px 0", borderBottom: ii < groep.items.length - 1 ? "0.5px solid rgba(84,84,88,0.65)" : "none",
+                    display: "flex", justifyContent: "space-between", alignItems: "center",
+                    padding: "6px 0", borderBottom: ii < groep.items.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
                   }}>
-                    <span style={{ fontSize: "15px", color: "rgba(235,235,245,0.86)" }}>
+                    <span style={{ fontSize: "13px", color: "#ddd", fontWeight: 600 }}>
                       {it.naam}
-                      {it.propPct && <span style={{ fontSize: "12px", color: "#FFD60A", marginLeft: "5px" }}>({it.propPct})</span>}
-                      {it.minClamp && <span style={{ fontSize: "12px", color: "#FF9F0A", marginLeft: "5px" }}>⚠ minimum</span>}
+                      {it.propPct && <span style={{ fontSize: "10px", color: "#F5C518", marginLeft: "5px" }}>({it.propPct})</span>}
+                      {it.minClamp && <span style={{ fontSize: "10px", color: "#F39C12", marginLeft: "5px" }}>⚠ minimum</span>}
                     </span>
-                    <span style={{ textAlign: "right", flexShrink: 0 }}>
-                      <span style={{ fontWeight: 600, fontSize: "17px", color: groep.fase === "Nood" ? "#FF453A" : ACCENT }}>{it.dosisStr}</span>
-                      <span style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginLeft: "3px" }}>{it.unit}</span>
+                    <span style={{ textAlign: "right" }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: "14px", color: groep.fase === "Nood" ? "#E74C3C" : ACCENT }}>
+                        {it.dosisStr}
+                      </span>
+                      <span style={{ fontSize: "10px", color: "#888", marginLeft: "3px" }}>{it.unit}</span>
                       {it.propMlStr && (
-                        <span style={{ fontSize: "13px", color: "#FFD60A", fontWeight: 600, marginLeft: "6px" }}>
+                        <span style={{ fontSize: "11px", color: "#F5C518", fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, marginLeft: "6px" }}>
                           · {it.propMlStr} ml{it.propLabel && it.propLabel.includes("onderhoud") ? "/uur" : ""}
                         </span>
                       )}
@@ -5570,58 +5751,126 @@ function ZakkaartApp() {
 
         {/* ETT / Tube info */}
         {(hasAge || isPrematuur) && (
-          <Collapse title={isPrematuur ? "Tube, sonde, blad & katheter (prematuur)" : "Tube, sonde, blad & katheter (op leeftijd)"} color="#FF9F0A" icon={Icons.tube}>
+          <Collapse title={isPrematuur ? "Tube, sonde, blad & katheter (prematuur)" : "Tube, sonde, blad & katheter (op leeftijd)"} color="#F39C12" icon={Icons.tube}>
             {isPrematuur && (
-              <div style={{ fontSize: "13px", color: "#FFD60A", marginBottom: "6px", fontWeight: 600 }}>
+              <div style={{ fontSize: "12px", color: "#F39C12", marginBottom: "10px", fontWeight: 700 }}>
                 Prematuur / neonaat {WEIGHT_ITEMS[calcGewichtIdx]?.label} — uncuffed, maten op gewicht
               </div>
             )}
-            {[
-              { label: "ETT maat", waarde: tubeMaat, eenheid: "" },
-              { label: "ETT diepte", waarde: tubeDiepte, eenheid: "cm" },
-              { label: "Laryngoscoopblad", waarde: tubeBlad, eenheid: "" },
-              { label: "Maagsonde", waarde: tubeSonde, eenheid: "Fr" },
-              { label: "Blaaskatheter", waarde: tubeKath, eenheid: "Ch" },
-            ].filter(item => item.waarde != null).map((item, i) => (
-              <ValueRow key={i} label={item.label} value={item.waarde} unit={item.eenheid} />
-            ))}
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)", gap: "8px" }}>
+              {[
+                { label: "ETT maat", waarde: tubeMaat, eenheid: "" },
+                { label: "ETT diepte", waarde: tubeDiepte, eenheid: "cm" },
+                { label: "Laryngo\u00ADscoop\u00ADblad", waarde: tubeBlad, eenheid: "" },
+                { label: "Maagsonde", waarde: tubeSonde, eenheid: "Fr" },
+                { label: "Blaaskatheter", waarde: tubeKath, eenheid: "Ch" },
+              ].filter(item => item.waarde != null).map((item, i) => (
+                <div key={i} style={{
+                  background: "rgba(243,156,18,0.08)",
+                  borderRadius: "10px",
+                  padding: "12px 8px",
+                  textAlign: "center",
+                  border: "1px solid rgba(243,156,18,0.15)",
+                }}>
+                  <div style={{
+                    fontSize: isNaN(parseFloat(item.waarde)) ? "14px" : "22px",
+                    fontWeight: 900,
+                    fontFamily: "'JetBrains Mono', monospace",
+                    color: "#F39C12",
+                    overflowWrap: "anywhere",
+                  }}>{zw(item.waarde)}{item.eenheid && <span style={{ fontSize: "12px", color: "#888" }}> {item.eenheid}</span>}</div>
+                  <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "0.5px", color: "#888", marginTop: "4px", hyphens: "manual" }}>{item.label}</div>
+                </div>
+              ))}
+            </div>
           </Collapse>
         )}
 
         {/* Beademingskapje & LMA maten */}
         {hasAge && (
-          <Collapse title="Beademingskapje & LMA" color="#BF5AF2" icon={Icons.wind}>
-            <ValueRow label="Beademingskapje" sub={masker.label} value={`maat ${masker.maat}`} />
-            <ValueRow label="LMA" sub={`${lma.label} · manchet max ${lma.maxVol}`} value={`maat ${lma.maat}`} />
+          <Collapse title="Beademingskapje & LMA" color="#9B59B6" icon={Icons.wind}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+              {[
+                { label: "Beademingskapje", maat: masker.maat, sub: masker.label, kleur: masker.kleur, extra: null },
+                { label: "LMA", maat: lma.maat, sub: lma.label, kleur: lma.kleur, extra: `Manchet max ${lma.maxVol}` },
+              ].map((item, i) => (
+                  <div key={i} style={{
+                    background: `${item.kleur}12`,
+                    borderRadius: "10px",
+                    padding: "14px 12px",
+                    textAlign: "center",
+                    border: `1px solid ${item.kleur}25`,
+                  }}>
+                    <div style={{
+                      fontSize: "10px",
+                      textTransform: "uppercase",
+                      letterSpacing: "1px",
+                      color: "#888",
+                      marginBottom: "6px",
+                    }}>{item.label}</div>
+                    <div style={{
+                      fontSize: "26px",
+                      fontWeight: 900,
+                      fontFamily: "'JetBrains Mono', monospace",
+                      color: item.kleur,
+                    }}>maat {item.maat}</div>
+                    <div style={{ fontSize: "11px", color: "#666", marginTop: "4px" }}>{item.sub}</div>
+                    {item.extra && <div style={{ fontSize: "10px", color: item.kleur, marginTop: "4px", fontWeight: 600 }}>{item.extra}</div>}
+                  </div>
+              ))}
+            </div>
             {/* Reference tabel masker */}
-            <div style={{ marginTop: "16px" }}>
-              <div className="zk-cap">Beademingskapje — alle maten</div>
+            <div style={{ marginTop: "14px" }}>
+              <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "1px", color: "#555", marginBottom: "6px" }}>Beademingskapje — alle maten</div>
               {MASKER_MATEN.map((m, i) => {
-                const highlight = m === masker;
+                const isActive = age >= m.leeftijdMin && age < m.leeftijdMax;
+                const isLast = i === MASKER_MATEN.length - 1 && age >= m.leeftijdMin;
+                const highlight = isActive || isLast;
                 return (
-                  <div key={i} className={"zk-ref-row" + (highlight ? " is-on" : "")}>
-                    <span>{m.label}</span>
-                    <span style={{ fontWeight: highlight ? 600 : 400 }}>maat {m.maat}</span>
+                  <div key={i} style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "5px 8px",
+                    borderRadius: "6px",
+                    background: highlight ? `${m.kleur}15` : "transparent",
+                    border: highlight ? `1px solid ${m.kleur}30` : "1px solid transparent",
+                    marginBottom: "2px",
+                    fontSize: "12px",
+                  }}>
+                    <span style={{ color: highlight ? "#fff" : "#666" }}>{m.label}</span>
+                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: highlight ? 700 : 400, color: highlight ? m.kleur : "#555" }}>maat {m.maat}</span>
                   </div>
                 );
               })}
             </div>
             {/* Reference tabel LMA */}
-            <div style={{ marginTop: "14px" }}>
-              <div className="zk-cap">LMA — alle maten</div>
+            <div style={{ marginTop: "12px" }}>
+              <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "1px", color: "#555", marginBottom: "6px" }}>LMA — alle maten</div>
               {LMA_MATEN.map((m, i) => {
-                const highlight = m === lma;
+                const isActive = age >= m.leeftijdMin && age < m.leeftijdMax;
+                const isLast = i === LMA_MATEN.length - 1 && age >= m.leeftijdMin;
+                const highlight = isActive || isLast;
                 return (
-                  <div key={i} className={"zk-ref-row" + (highlight ? " is-on" : "")}>
-                    <span>{m.label}</span>
-                    <span style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                      <span style={{ fontWeight: highlight ? 600 : 400 }}>maat {m.maat}</span>
-                      <span style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)" }}>{m.maxVol}</span>
+                  <div key={i} style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "5px 8px",
+                    borderRadius: "6px",
+                    background: highlight ? `${m.kleur}15` : "transparent",
+                    border: highlight ? `1px solid ${m.kleur}30` : "1px solid transparent",
+                    marginBottom: "2px",
+                    fontSize: "12px",
+                  }}>
+                    <span style={{ color: highlight ? "#fff" : "#666" }}>{m.label}</span>
+                    <span style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: highlight ? 700 : 400, color: highlight ? m.kleur : "#555" }}>maat {m.maat}</span>
+                      <span style={{ fontSize: "10px", color: "#555" }}>{m.maxVol}</span>
                     </span>
                   </div>
                 );
               })}
-              <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginTop: "8px" }}>* Bij volwassenen: maat 4 (50–70 kg), maat 5 (70–100 kg), maat 6 (&gt;100 kg)</div>
+              <div style={{ fontSize: "10px", color: "#555", marginTop: "6px" }}>* Bij volwassenen: maat 4 (50–70 kg), maat 5 (70–100 kg), maat 6 (&gt;100 kg)</div>
             </div>
           </Collapse>
         )}
@@ -5644,12 +5893,52 @@ function ZakkaartApp() {
           }
           const mlPerUurStr = mlPerUur < 10 ? mlPerUur.toFixed(1) : mlPerUur.toFixed(0);
           return (
-            <Collapse title="Vochtbeleid" color="#0A84FF" icon={Icons.droplet}>
-              <ValueRow label="Onderhoud 1e ½ uur" sub="10 ml/kg" value={(w * 10).toFixed(0)} unit="ml" />
-              <ValueRow label="Vochtbolus" sub="10–20 ml/kg" value={`${(w * 10).toFixed(0)}–${(w * 20).toFixed(0)}`} unit="ml" />
-              <ValueRow label="4-2-1 onderhoud" sub={`= ${breakdown}`} value={mlPerUurStr} unit="ml/uur" />
-              <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginTop: "10px", lineHeight: 1.5 }}>
-                4 ml/kg/u (0–10 kg) · +2 ml/kg/u (10–20 kg) · +1 ml/kg/u (&gt;20 kg)
+            <Collapse title="Vochtbeleid" color="#3498DB" icon={Icons.droplet}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "10px" }}>
+                {[
+                  { label: "Onderhoud 1e ½ uur", waarde: `${(w * 10).toFixed(0)} ml`, sub: "10 ml/kg" },
+                  { label: "Vochtbolus", waarde: `${(w * 10).toFixed(0)}–${(w * 20).toFixed(0)} ml`, sub: "10–20 ml/kg" },
+                ].map((item, i) => (
+                  <div key={i} style={{
+                    background: "rgba(52,152,219,0.08)",
+                    borderRadius: "10px",
+                    padding: "12px",
+                    border: "1px solid rgba(52,152,219,0.15)",
+                  }}>
+                    <div style={{
+                      fontSize: "18px",
+                      fontWeight: 700,
+                      fontFamily: "'JetBrains Mono', monospace",
+                      color: "#3498DB",
+                    }}>{item.waarde}</div>
+                    <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "1px", color: "#888", marginTop: "4px" }}>{item.label}</div>
+                    <div style={{ fontSize: "10px", color: "#555", marginTop: "2px" }}>{item.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* 4-2-1 regel onderhoudsvocht */}
+              <div style={{
+                background: "rgba(52,152,219,0.10)",
+                borderRadius: "10px",
+                padding: "12px",
+                border: "1px solid rgba(52,152,219,0.20)",
+              }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "6px" }}>
+                  <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1px", color: "#3498DB", fontWeight: 700 }}>
+                    4-2-1 onderhoud
+                  </div>
+                  <div>
+                    <span style={{ fontSize: "22px", fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", color: "#3498DB" }}>{mlPerUurStr}</span>
+                    <span style={{ fontSize: "12px", color: "#888", marginLeft: "4px" }}>ml/uur</span>
+                  </div>
+                </div>
+                <div style={{ fontSize: "11px", color: "#888", fontFamily: "'JetBrains Mono', monospace" }}>
+                  = {breakdown}
+                </div>
+                <div style={{ fontSize: "10px", color: "#666", marginTop: "8px", lineHeight: 1.5 }}>
+                  4 ml/kg/u (0–10 kg) · +2 ml/kg/u (10–20 kg) · +1 ml/kg/u (&gt;20 kg)
+                </div>
               </div>
             </Collapse>
           );
@@ -5659,76 +5948,109 @@ function ZakkaartApp() {
         {calcWeight ? (
           Object.entries(categorieGroepen).map(([cat, meds]) => (
             <Card key={cat}>
-              <SectionTitle color={cat === "Noodmedicatie" ? "#FF453A" : "#fff"}>{cat}</SectionTitle>
+              <SectionTitle color={cat === "Noodmedicatie" ? "#E74C3C" : "#2ECC71"}>{cat}</SectionTitle>
               {meds.map((m, i) => {
                 const { dosisStr, altStr, minClamp, perKgStr, medKleur, propPct, propLabel, propMlStr, pompMlUurStr } = computeMedDosis(m, calcWeight, age, hasAge);
-                const bronOpen = m.bron && openBronMed === m.med;
                 return (
                   <div key={i} data-med={m.med} data-dose={dosisStr} data-unit={m.unit} style={{
-                    padding: "10px 0 10px 10px",
-                    borderBottom: i < meds.length - 1 ? "0.5px solid rgba(84,84,88,0.65)" : "none",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "10px 0 10px 8px",
+                    borderBottom: i < meds.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
                     borderLeft: medKleur ? `4px solid ${medKleur.bg}` : "4px solid transparent",
+                    gap: "8px",
                   }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "10px" }}>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, color: "#fff", fontSize: "16px", lineHeight: 1.25 }}>
-                          {m.med}
-                          {propPct && (
-                            <span style={{
-                              marginLeft: "6px", fontSize: "12px", fontWeight: 600, padding: "1px 6px", borderRadius: "6px",
-                              background: "rgba(255,214,10,0.2)", color: "#FFD60A",
-                            }}>{propPct}</span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", marginTop: "2px" }}>
-                          {m.range}
-                          {propPct && <span> · {propLabel}</span>}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: "right", flexShrink: 0, maxWidth: "46%" }}>
-                        <span style={{ fontWeight: 600, fontSize: "20px", color: cat === "Noodmedicatie" ? "#FF453A" : "#30D158" }}>{dosisStr}</span>
-                        <span style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", marginLeft: "3px" }}>{m.unit}</span>
-                        {altStr && (
-                          <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.8)", marginTop: "1px" }}>= {altStr}</div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, color: "#fff", fontSize: "14px" }}>
+                        {m.med}
+                        {m.bron && (
+                          <span
+                            onClick={() => setOpenBronMed(openBronMed === m.med ? null : m.med)}
+                            style={{
+                              display: "inline-flex", alignItems: "center", justifyContent: "center",
+                              width: "16px", height: "16px", marginLeft: "6px",
+                              borderRadius: "50%", border: "1px solid #666", color: "#888",
+                              fontSize: "10px", fontStyle: "italic", fontWeight: 700,
+                              cursor: "pointer", verticalAlign: "middle",
+                            }}
+                          >i</span>
                         )}
-                        {propMlStr && (
-                          <div style={{ fontSize: "13px", color: "#FFD60A", fontWeight: 600, marginTop: "2px" }}>
-                            {propMlStr} <span style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", fontWeight: 400 }}>ml{m.perUur ? "/uur" : ""}</span>
-                          </div>
-                        )}
-                        {pompMlUurStr && (
-                          <div style={{ fontSize: "13px", color: "#FFD60A", fontWeight: 600, marginTop: "2px" }}>
-                            {pompMlUurStr} <span style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", fontWeight: 400 }}>ml/uur (bij {m.pompConc} {m.unit.split("/")[0]}/ml)</span>
-                          </div>
+                        {propPct && (
+                          <span style={{
+                            marginLeft: "6px",
+                            fontSize: "10px",
+                            fontWeight: 700,
+                            padding: "2px 6px",
+                            borderRadius: "6px",
+                            background: age < 3 ? "rgba(245,197,24,0.18)" : "rgba(245,197,24,0.32)",
+                            color: "#F5C518",
+                            letterSpacing: "0.5px",
+                          }}>{propPct}</span>
                         )}
                       </div>
+                      <div style={{ fontSize: "11px", color: "#666", marginTop: "2px" }}>
+                        {m.range}
+                        {propPct && (
+                          <span style={{ color: "#888", marginLeft: "4px" }}>· {propLabel}</span>
+                        )}
+                      </div>
+                      {m.bron && openBronMed === m.med && (
+                        <div style={{
+                          fontSize: "11px", color: "#aaa", marginTop: "6px", padding: "6px 8px",
+                          background: "rgba(255,255,255,0.04)", borderRadius: "6px", maxWidth: "260px",
+                        }}>
+                          <span style={{ marginRight: "4px" }}>{m.bron.status}</span>
+                          {m.bron.tekst}
+                        </div>
+                      )}
+                      {minClamp && (
+                        <div data-atropine-waarschuwing style={{
+                          fontSize: "11px", color: "#F39C12", marginTop: "6px", padding: "6px 8px", lineHeight: 1.5,
+                          background: "rgba(243,156,18,0.08)", border: "1px solid rgba(243,156,18,0.25)", borderRadius: "6px",
+                        }}>
+                          ⚠ Het minimum van 0,1 mg is toegepast. Dat is {perKgStr} mg/kg bij dit gewicht; de rekenregel is 0,02 mg/kg.
+                          Onder 5 kg is dit minimum omstreden. Overleg met de anesthesioloog.
+                        </div>
+                      )}
                     </div>
-                    {minClamp && (
-                      <div className="zk-warn" data-atropine-waarschuwing>
-                        Het minimum van 0,1 mg is toegepast. Dat is {perKgStr} mg/kg bij dit gewicht; de rekenregel is 0,02 mg/kg.
-                        Onder 5 kg is dit minimum omstreden. Overleg met de anesthesioloog.
-                      </div>
-                    )}
-                    {m.bron && (
-                      <button type="button" className="zk-bron-btn" aria-expanded={bronOpen} onClick={() => setOpenBronMed(bronOpen ? null : m.med)}>
-                        {m.bron.status} Bron {bronOpen ? "verbergen" : "tonen"}
-                      </button>
-                    )}
-                    {bronOpen && (
-                      <div style={{
-                        fontSize: "13px", color: "rgba(235,235,245,0.8)", marginTop: "6px", padding: "8px 10px", lineHeight: 1.4,
-                        background: "rgba(118,118,128,0.24)", borderRadius: "8px",
-                      }}>
-                        {m.bron.tekst}
-                      </div>
-                    )}
+                    <div style={{
+                      background: cat === "Noodmedicatie" ? "rgba(231,76,60,0.12)" : "rgba(46,204,113,0.1)",
+                      borderRadius: "8px",
+                      padding: "6px 10px",
+                      textAlign: "right",
+                      flexShrink: 0,
+                      maxWidth: "48%",
+                      border: `1px solid ${cat === "Noodmedicatie" ? "rgba(231,76,60,0.2)" : "rgba(46,204,113,0.2)"}`,
+                    }}>
+                      <span style={{
+                        fontFamily: "'JetBrains Mono', monospace",
+                        fontWeight: 700,
+                        fontSize: "16px",
+                        color: cat === "Noodmedicatie" ? "#E74C3C" : "#2ECC71",
+                      }}>{dosisStr}</span>
+                      <span style={{ fontSize: "11px", color: "#888", marginLeft: "3px" }}>{m.unit}</span>
+                      {altStr && (
+                        <div style={{ fontSize: "11px", color: "#aaa", fontFamily: "'JetBrains Mono', monospace", marginTop: "2px" }}>= {altStr}</div>
+                      )}
+                      {propMlStr && (
+                        <div style={{ fontSize: "11px", color: "#F5C518", fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, marginTop: "2px" }}>
+                          {propMlStr} <span style={{ fontSize: "10px", color: "#888", fontWeight: 400 }}>ml{m.perUur ? "/uur" : ""}</span>
+                        </div>
+                      )}
+                      {pompMlUurStr && (
+                        <div style={{ fontSize: "11px", color: "#F5C518", fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, marginTop: "2px" }}>
+                          {pompMlUurStr} <span style={{ fontSize: "10px", color: "#888", fontWeight: 400 }}>ml/uur (bij {m.pompConc} {m.unit.split("/")[0]}/ml)</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 );
               })}
             </Card>
           ))
         ) : (
-          <div className="zk-empty">
+          <div style={{ textAlign: "center", padding: "16px", color: "#586069", fontSize: "13px" }}>
             {t("Selecteer leeftijd om doseringen te berekenen", "Select age to calculate doses")}
           </div>
         )}
@@ -5738,14 +6060,14 @@ function ZakkaartApp() {
 
   const renderDermatomen = () => (
     <div>
-      <Collapse title="Anatomische kaart" color="#FF9F0A" icon={Icons.anatomy}>
-        <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.45)", marginBottom: "10px" }}>
+      <Collapse title="Anatomische kaart" color="#E67E22" icon={Icons.anatomy}>
+        <div style={{ fontSize: "12px", color: "#666", marginBottom: "10px" }}>
           Tik op de afbeelding om te vergroten
         </div>
         <div style={{
           borderRadius: "10px",
           overflow: "hidden",
-          border: "0.5px solid rgba(84,84,88,0.65)",
+          border: "1px solid rgba(255,255,255,0.1)",
           cursor: "pointer",
         }}
           onClick={(e) => {
@@ -5769,8 +6091,8 @@ function ZakkaartApp() {
           }} />
         </div>
       </Collapse>
-      <Collapse title="Dermatoom-landmarks" color="#FF9F0A" icon={Icons.anatomy}>
-        <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.45)", marginBottom: "12px" }}>
+      <Collapse title="Dermatoom-landmarks" color="#E67E22" icon={Icons.anatomy}>
+        <div style={{ fontSize: "12px", color: "#666", marginBottom: "12px" }}>
           Klinische oriëntatiepunten per dermatoomniveau
         </div>
         {DERMATOOM_LANDMARKS.map((d, i) => (
@@ -5779,16 +6101,16 @@ function ZakkaartApp() {
             alignItems: "center",
             gap: "10px",
             padding: "8px 0",
-            borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+            borderBottom: "1px solid rgba(255,255,255,0.04)",
           }}>
             <span style={{
-              fontFamily: "inherit",
+              fontFamily: "'JetBrains Mono', monospace",
               fontWeight: 700,
               color: d.kleur,
               minWidth: "52px",
-              fontSize: "14px",
+              fontSize: "13px",
             }}>{d.niveau}</span>
-            <span style={{ color: "rgba(235,235,245,0.8)", fontSize: "14px" }}>{d.landmark}</span>
+            <span style={{ color: "#ccc", fontSize: "13px" }}>{d.landmark}</span>
           </div>
         ))}
       </Collapse>
@@ -5800,32 +6122,33 @@ function ZakkaartApp() {
             <div key={j} style={{
               marginBottom: j < cat.blokkades.length - 1 ? "14px" : 0,
               paddingBottom: j < cat.blokkades.length - 1 ? "14px" : 0,
-              borderBottom: j < cat.blokkades.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+              borderBottom: j < cat.blokkades.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "4px" }}>
-                <span style={{ fontWeight: 700, color: "#fff", fontSize: "15px" }}>{b.naam}</span>
+                <span style={{ fontWeight: 700, color: "#fff", fontSize: "14px", minWidth: 0 }}>{b.naam}</span>
                 <span style={{
-                  fontFamily: "inherit",
-                  fontSize: "13px",
+                  fontFamily: "'JetBrains Mono', monospace",
+                  fontSize: "12px",
                   fontWeight: 600,
                   color: cat.kleur,
                   background: `${cat.kleur}15`,
                   padding: "2px 8px",
                   borderRadius: "6px",
-                  flexShrink: 0,
+                  maxWidth: "58%",
+                  textAlign: "right",
                   marginLeft: "8px",
                 }}>{b.dermatomen}</span>
               </div>
-              <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", marginBottom: "2px" }}>
+              <div style={{ fontSize: "12px", color: "#aaa", marginBottom: "2px" }}>
                 {b.zenuw}
               </div>
-              <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", marginBottom: "4px" }}>
+              <div style={{ fontSize: "13px", color: "#ccc", marginBottom: "4px" }}>
                 Gebied: {b.gebied}
               </div>
               <div style={{
-                fontSize: "13px",
-                color: "#FFD60A",
-                background: "rgba(255,214,10,0.06)",
+                fontSize: "12px",
+                color: "#F39C12",
+                background: "rgba(243,156,18,0.06)",
                 padding: "4px 8px",
                 borderRadius: "6px",
                 display: "inline-block",
@@ -5841,14 +6164,14 @@ function ZakkaartApp() {
 
   const renderVaatstelsel = () => (
     <div>
-      <Collapse title="Anatomische kaart" color="#FF453A" icon={Icons.anatomy}>
-        <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.45)", marginBottom: "10px" }}>
+      <Collapse title="Anatomische kaart" color="#E74C3C" icon={Icons.anatomy}>
+        <div style={{ fontSize: "12px", color: "#666", marginBottom: "10px" }}>
           Tik op de afbeelding om te vergroten
         </div>
         <div style={{
           borderRadius: "10px",
           overflow: "hidden",
-          border: "0.5px solid rgba(84,84,88,0.65)",
+          border: "1px solid rgba(255,255,255,0.1)",
           cursor: "pointer",
         }}
           onClick={(e) => {
@@ -5878,15 +6201,15 @@ function ZakkaartApp() {
           {cat.vaten.map((v, j) => (
             <div key={j} style={{
               padding: "8px 0",
-              borderBottom: j < cat.vaten.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+              borderBottom: j < cat.vaten.length - 1 ? "1px solid rgba(255,255,255,0.06)" : "none",
             }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: "6px", marginBottom: "2px" }}>
-                <span style={{ fontWeight: 700, color: "#fff", fontSize: "15px" }}>{v.naam}</span>
-                <span style={{ fontSize: "13px", color: "rgba(235,235,245,0.45)" }}>{v.vertakking}</span>
+                <span style={{ fontWeight: 700, color: "#fff", fontSize: "14px" }}>{v.naam}</span>
+                <span style={{ fontSize: "12px", color: "#666" }}>{v.vertakking}</span>
               </div>
               <div style={{
-                fontSize: "13px",
-                color: cat.kleur === "#FF453A" ? "#FF453A" : "#0A84FF",
+                fontSize: "12px",
+                color: cat.kleur === "#E74C3C" ? "#E74C3C" : "#3498DB",
                 opacity: 0.8,
               }}>
                 {v.klinisch}
@@ -5916,24 +6239,36 @@ function ZakkaartApp() {
     return (
       <div>
         {/* Zoekbalk */}
-        <div className="zk-search" style={{ marginTop: 0, marginBottom: "12px" }}>
-          {Icons.search}
+        <div style={{ marginBottom: "12px", position: "relative" }}>
           <input
-            type="search"
-            placeholder="Zoek afdeling of bouwdeel"
-            aria-label="Zoek afdeling of bouwdeel"
+            type="text"
+            placeholder="Zoek afdeling of bouwdeel (bijv. CCU, apotheek)…"
             value={plattegrondZoek}
             onChange={e => setPlattegrondZoek(e.target.value)}
+            style={{
+              width: "100%",
+              padding: "10px 36px 10px 14px",
+              borderRadius: "10px",
+              border: "1px solid rgba(255,255,255,0.12)",
+              background: "rgba(255,255,255,0.06)",
+              color: "#fff",
+              fontSize: "14px",
+              fontFamily: "inherit",
+              outline: "none",
+            }}
           />
           {plattegrondZoek && (
-            <button type="button" className="zk-search-clear" aria-label="Zoekveld leegmaken" onClick={() => setPlattegrondZoek("")}><span>✕</span></button>
+            <button onClick={() => setPlattegrondZoek("")} style={{
+              position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)",
+              background: "none", border: "none", color: "#888", cursor: "pointer", fontSize: "16px",
+            }}>✕</button>
           )}
         </div>
         {/* Zoekresultaten */}
         {zoekTerm && (
           <div style={{ marginBottom: "12px" }}>
             {gefilterdeAMCBouwdelen.length === 0 ? (
-              <div style={{ color: "rgba(235,235,245,0.6)", fontSize: "14px", padding: "8px" }}>Geen resultaten gevonden.</div>
+              <div style={{ color: "#888", fontSize: "13px", padding: "8px" }}>Geen resultaten gevonden.</div>
             ) : (
               gefilterdeAMCBouwdelen.map((bd, i) => (
                 <div key={i} style={{
@@ -5943,11 +6278,11 @@ function ZakkaartApp() {
                   padding: "10px 14px",
                   marginBottom: "8px",
                 }}>
-                  <div style={{ fontWeight: 700, color: bd.kleur, fontSize: "14px", marginBottom: "4px" }}>
+                  <div style={{ fontWeight: 700, color: bd.kleur, fontSize: "13px", marginBottom: "4px" }}>
                     Bouwdeel {bd.bouwdeel} — {bd.omschrijving}
                   </div>
                   {bd.afdelingen.filter(afd => !zoekTerm || afd.toLowerCase().includes(zoekTerm)).map((afd, j) => (
-                    <div key={j} style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", padding: "2px 0 2px 10px" }}>· {afd}</div>
+                    <div key={j} style={{ fontSize: "13px", color: "#ccc", padding: "2px 0 2px 10px" }}>· {afd}</div>
                   ))}
                 </div>
               ))
@@ -5955,9 +6290,33 @@ function ZakkaartApp() {
           </div>
         )}
         {/* Tab switcher */}
-        <div className="zk-seg" role="group" aria-label="Locatie plattegrond" style={{ marginBottom: "14px" }}>
+        <div style={{
+          display: "flex",
+          gap: "6px",
+          marginBottom: "14px",
+        }}>
           {tabs.map(tab => (
-            <button key={tab.id} type="button" className={plattegrondTab === tab.id ? "is-on" : ""} aria-pressed={plattegrondTab === tab.id} onClick={() => setPlattegrondTab(tab.id)}>{tab.label}</button>
+            <button
+              key={tab.id}
+              onClick={() => setPlattegrondTab(tab.id)}
+              style={{
+                flex: 1,
+                padding: "10px",
+                borderRadius: "10px",
+                border: plattegrondTab === tab.id
+                  ? "1.5px solid #16A085"
+                  : "1px solid rgba(255,255,255,0.1)",
+                background: plattegrondTab === tab.id
+                  ? "rgba(22,160,133,0.15)"
+                  : "rgba(255,255,255,0.03)",
+                color: plattegrondTab === tab.id ? "#fff" : "#888",
+                fontWeight: plattegrondTab === tab.id ? 700 : 500,
+                fontSize: "14px",
+                cursor: "pointer",
+                fontFamily: "inherit",
+                transition: "all 0.15s",
+              }}
+            >{tab.label}</button>
           ))}
         </div>
 
@@ -5973,16 +6332,16 @@ function ZakkaartApp() {
               alt="AUMC, locatie AMC plattegrond begane grond"
               beschrijving="Begane grond — poliklinieken, routes, voorzieningen"
             />
-            <Collapse title="Codering AUMC, locatie AMC" color="#40C8E0" icon={Icons.map}>
-              <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
-                Alle ruimten worden aangeduid als <strong style={{ color: "#40C8E0", fontFamily: "inherit" }}>H8-314</strong> = bouwdeel H, 8e verdieping, kamer 314.
+            <Collapse title="Codering AUMC, locatie AMC" color="#16A085" icon={Icons.map}>
+              <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
+                Alle ruimten worden aangeduid als <strong style={{ color: "#16A085", fontFamily: "'JetBrains Mono', monospace" }}>H8-314</strong> = bouwdeel H, 8e verdieping, kamer 314.
               </div>
-              <div style={{ marginTop: "10px", fontSize: "14px", color: "rgba(235,235,245,0.6)", lineHeight: 1.6 }}>
+              <div style={{ marginTop: "10px", fontSize: "13px", color: "#aaa", lineHeight: 1.6 }}>
                 Verpleegafdelingen & Emma Kinderziekenhuis: lift bij F, G of H.
                 Dagcentrum: bouwdeel D. OK-complex: boven bouwdeel C/D.
               </div>
             </Collapse>
-            <Collapse title="Ingangen AUMC, locatie AMC" color="#40C8E0" icon={Icons.map}>
+            <Collapse title="Ingangen AUMC, locatie AMC" color="#16A085" icon={Icons.map}>
               {[
                 { nr: "1", naam: "Hoofdingang", locatie: "Meibergdreef (bij P1)" },
                 { nr: "2", naam: "Ingang Oost", locatie: "Faculteit (bij P4)" },
@@ -5995,32 +6354,32 @@ function ZakkaartApp() {
                   display: "flex",
                   gap: "10px",
                   padding: "6px 0",
-                  borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+                  borderBottom: "1px solid rgba(255,255,255,0.04)",
                   alignItems: "baseline",
                 }}>
                   <span style={{
-                    fontFamily: "inherit",
+                    fontFamily: "'JetBrains Mono', monospace",
                     fontWeight: 700,
-                    color: "#40C8E0",
+                    color: "#16A085",
                     minWidth: "20px",
                   }}>{item.nr}</span>
                   <div>
-                    <span style={{ fontWeight: 600, color: "#fff", fontSize: "15px" }}>{item.naam}</span>
-                    <span style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", marginLeft: "6px" }}>{item.locatie}</span>
+                    <span style={{ fontWeight: 600, color: "#fff", fontSize: "14px" }}>{item.naam}</span>
+                    <span style={{ fontSize: "12px", color: "#888", marginLeft: "6px" }}>{item.locatie}</span>
                   </div>
                 </div>
               ))}
             </Collapse>
             {(zoekTerm ? [] : AMC_BOUWDELEN).map((bd, i) => (
               <Collapse key={i} title={`Bouwdeel ${bd.bouwdeel}`} color={bd.kleur} icon={Icons.map}>
-                <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", marginBottom: "8px", fontStyle: "italic" }}>{bd.omschrijving}</div>
+                <div style={{ fontSize: "12px", color: "#888", marginBottom: "8px", fontStyle: "italic" }}>{bd.omschrijving}</div>
                 {bd.afdelingen.map((afd, j) => (
                   <div key={j} style={{
-                    fontSize: "14px",
-                    color: "rgba(235,235,245,0.8)",
+                    fontSize: "13px",
+                    color: "#ccc",
                     padding: "4px 0 4px 14px",
                     position: "relative",
-                    borderBottom: j < bd.afdelingen.length - 1 ? "1px solid rgba(118,118,128,0.18)" : "none",
+                    borderBottom: j < bd.afdelingen.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
                   }}>
                     <span style={{ position: "absolute", left: 0, color: bd.kleur }}>·</span>{afd}
                   </div>
@@ -6037,7 +6396,7 @@ function ZakkaartApp() {
               alt="AUMC, locatie VU campus overzicht"
               beschrijving="Campus overzicht — bouwdelen A t/m Z, ACTA, Imaging Center"
             />
-            <Collapse title="Ingangen AUMC, locatie VU" color="#40C8E0" icon={Icons.map}>
+            <Collapse title="Ingangen AUMC, locatie VU" color="#16A085" icon={Icons.map}>
               {[
                 { nr: "1", naam: "Ingang Ziekenhuis", locatie: "De Boelelaan 1117 + UHP" },
                 { nr: "2", naam: "Ingang Poliklinieken", locatie: "De Boelelaan 1118" },
@@ -6052,24 +6411,24 @@ function ZakkaartApp() {
                   display: "flex",
                   gap: "10px",
                   padding: "6px 0",
-                  borderBottom: "0.5px solid rgba(84,84,88,0.65)",
+                  borderBottom: "1px solid rgba(255,255,255,0.04)",
                   alignItems: "baseline",
                 }}>
                   <span style={{
-                    fontFamily: "inherit",
+                    fontFamily: "'JetBrains Mono', monospace",
                     fontWeight: 700,
-                    color: "#40C8E0",
+                    color: "#16A085",
                     minWidth: "20px",
                   }}>{item.nr}</span>
                   <div>
-                    <span style={{ fontWeight: 600, color: "#fff", fontSize: "15px" }}>{item.naam}</span>
-                    {item.locatie && <span style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", marginLeft: "6px" }}>{item.locatie}</span>}
+                    <span style={{ fontWeight: 600, color: "#fff", fontSize: "14px" }}>{item.naam}</span>
+                    {item.locatie && <span style={{ fontSize: "12px", color: "#888", marginLeft: "6px" }}>{item.locatie}</span>}
                   </div>
                 </div>
               ))}
             </Collapse>
-            <Collapse title="Gebouwen AUMC, locatie VU" color="#40C8E0" icon={Icons.map}>
-              <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+            <Collapse title="Gebouwen AUMC, locatie VU" color="#16A085" icon={Icons.map}>
+              <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
                 Ziekenhuisgebouw en polikliniekgebouw zijn verbonden door een brug. OK's: 6e etage (6A). Dagcentrum OK's: 2e etage.
               </div>
             </Collapse>
@@ -6082,47 +6441,47 @@ function ZakkaartApp() {
   const renderRooster = () => (
     <div>
       {/* Snelle toegang */}
-      <Collapse title="Snelle toegang OWS" color="#BF5AF2" defaultOpen={true} icon={Icons.calendar}>
+      <Collapse title="Snelle toegang OWS" color="#9B59B6" defaultOpen={true} icon={Icons.calendar}>
         <div style={{
-          background: "linear-gradient(135deg, rgba(191,90,242,0.12) 0%, rgba(191,90,242,0.04) 100%)",
-          border: "1px solid rgba(191,90,242,0.3)",
+          background: "linear-gradient(135deg, rgba(155,89,182,0.12) 0%, rgba(155,89,182,0.04) 100%)",
+          border: "1px solid rgba(155,89,182,0.3)",
           borderRadius: "12px",
           padding: "14px",
           marginBottom: "12px",
         }}>
-          <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#BF5AF2", fontWeight: 700, marginBottom: "6px" }}>Web</div>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.5px", color: "#9B59B6", fontWeight: 700, marginBottom: "6px" }}>Web</div>
           <a href="https://mijnrooster.amsterdamumc.nl/" target="_blank" rel="noopener" style={{
-            color: "#fff", fontSize: "15px", fontFamily: "inherit", textDecoration: "none",
+            color: "#fff", fontSize: "14px", fontFamily: "'JetBrains Mono', monospace", textDecoration: "none",
             display: "block", marginBottom: "12px",
           }}>mijnrooster.amsterdamumc.nl ↗</a>
 
-          <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#BF5AF2", fontWeight: 700, marginBottom: "6px" }}>App</div>
-          <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", marginBottom: "4px" }}>Ortec ESS 7 <span style={{ color: "rgba(235,235,245,0.45)" }}>(App Store / Play Store)</span></div>
-          <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", marginBottom: "12px" }}>Toegangscode: <span style={{ fontFamily: "inherit", color: "#fff", background: "rgba(191,90,242,0.25)", padding: "2px 8px", borderRadius: "4px", fontWeight: 700 }}>AUMCP</span></div>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.5px", color: "#9B59B6", fontWeight: 700, marginBottom: "6px" }}>App</div>
+          <div style={{ fontSize: "13px", color: "#ccc", marginBottom: "4px" }}>Ortec ESS 7 <span style={{ color: "#666" }}>(App Store / Play Store)</span></div>
+          <div style={{ fontSize: "13px", color: "#ccc", marginBottom: "12px" }}>Toegangscode: <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#fff", background: "rgba(155,89,182,0.25)", padding: "2px 8px", borderRadius: "4px", fontWeight: 700 }}>AUMCP</span></div>
 
-          <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#BF5AF2", fontWeight: 700, marginBottom: "6px" }}>Code prefix</div>
-          <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)" }}>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.5px", color: "#9B59B6", fontWeight: 700, marginBottom: "6px" }}>Code prefix</div>
+          <div style={{ fontSize: "13px", color: "#ccc" }}>
             <span style={{ color: "#fff", fontWeight: 700 }}>M</span> = Meibergdreef (AMC) · <span style={{ color: "#fff", fontWeight: 700 }}>B</span> = Boelelaan (VU)
           </div>
         </div>
       </Collapse>
 
       {/* Voorkeur vs Verlof */}
-      <Collapse title="Voorkeur vs Verlof" color="#FF453A" defaultOpen={true} icon={Icons.calendar}>
-        <div style={{ fontSize: "13px", color: "#FF453A", fontStyle: "italic", marginBottom: "10px" }}>
+      <Collapse title="⚠ Voorkeur vs Verlof" color="#E74C3C" defaultOpen={true} icon={Icons.calendar}>
+        <div style={{ fontSize: "12px", color: "#E74C3C", fontStyle: "italic", marginBottom: "10px" }}>
           Cruciaal onderscheid — wil je zéker vrij zijn, vraag dan altijd VERLOF aan, geen voorkeur.
         </div>
 
         <div style={{
-          background: "rgba(10,132,255,0.08)",
-          border: "1px solid rgba(10,132,255,0.3)",
-          borderLeft: "4px solid #0A84FF",
+          background: "rgba(52,152,219,0.08)",
+          border: "1px solid rgba(52,152,219,0.3)",
+          borderLeft: "4px solid #3498DB",
           borderRadius: "10px",
           padding: "12px",
           marginBottom: "10px",
         }}>
-          <div style={{ fontWeight: 700, color: "#0A84FF", fontSize: "15px", marginBottom: "8px" }}>📝 Voorkeur</div>
-          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+          <div style={{ fontWeight: 700, color: "#3498DB", fontSize: "14px", marginBottom: "8px" }}>📝 Voorkeur</div>
+          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "#ccc", lineHeight: 1.7 }}>
             <li>Verzoek aan roostermaker — <strong style={{ color: "#fff" }}>geen garantie</strong></li>
             <li>Voor "wel/niet werken op datum X"</li>
             <li>Max 3 werkdagen aaneen "niet werken"</li>
@@ -6132,14 +6491,14 @@ function ZakkaartApp() {
         </div>
 
         <div style={{
-          background: "rgba(48,209,88,0.08)",
-          border: "1px solid rgba(48,209,88,0.3)",
-          borderLeft: "4px solid #30D158",
+          background: "rgba(46,204,113,0.08)",
+          border: "1px solid rgba(46,204,113,0.3)",
+          borderLeft: "4px solid #2ECC71",
           borderRadius: "10px",
           padding: "12px",
         }}>
-          <div style={{ fontWeight: 700, color: "#30D158", fontSize: "15px", marginBottom: "8px" }}>🏖 Verlof</div>
-          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+          <div style={{ fontWeight: 700, color: "#2ECC71", fontSize: "14px", marginBottom: "8px" }}>🏖 Verlof</div>
+          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "#ccc", lineHeight: 1.7 }}>
             <li>Aanvraag aan leidinggevende — <strong style={{ color: "#fff" }}>beoordeeld & goedgekeurd</strong></li>
             <li>Voor gegarandeerd vrij zijn (vakantie)</li>
             <li>Roostermakers plannen daarna VA-dagen in</li>
@@ -6148,14 +6507,14 @@ function ZakkaartApp() {
       </Collapse>
 
       {/* Vakantie-deadlines */}
-      <Collapse title="Vakantie-aanvraag deadlines" color="#FF9F0A" defaultOpen={true} icon={Icons.calendar}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginBottom: "12px", lineHeight: 1.5, fontStyle: "italic" }}>
+      <Collapse title="🏖 Vakantie-aanvraag deadlines" color="#E67E22" defaultOpen={true} icon={Icons.calendar}>
+        <div style={{ fontSize: "11px", color: "#888", marginBottom: "12px", lineHeight: 1.5, fontStyle: "italic" }}>
           Indienen vóór de deadline — anders niet gegarandeerd.
         </div>
         {[
-          { maanden: "juni / juli / aug / sept", deadline: "1 december", kleur: "#FF9F0A" },
-          { maanden: "okt / nov / dec / jan", deadline: "1 mei", kleur: "#0A84FF" },
-          { maanden: "feb / mrt / apr / mei", deadline: "1 september", kleur: "#30D158" },
+          { maanden: "juni / juli / aug / sept", deadline: "1 december", kleur: "#E67E22" },
+          { maanden: "okt / nov / dec / jan", deadline: "1 mei", kleur: "#3498DB" },
+          { maanden: "feb / mrt / apr / mei", deadline: "1 september", kleur: "#27AE60" },
         ].map((v, i) => (
           <div key={i} style={{
             display: "grid",
@@ -6170,31 +6529,31 @@ function ZakkaartApp() {
             borderRadius: "10px",
           }}>
             <div>
-              <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", textTransform: "uppercase", letterSpacing: "0.3px", marginBottom: "2px" }}>Vakantie in</div>
-              <div style={{ fontSize: "14px", color: "#fff", fontWeight: 600 }}>{v.maanden}</div>
+              <div style={{ fontSize: "11px", color: "#888", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "2px" }}>Vakantie in</div>
+              <div style={{ fontSize: "13px", color: "#fff", fontWeight: 600 }}>{v.maanden}</div>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.6)", textTransform: "uppercase", letterSpacing: "0.3px" }}>Deadline</div>
-              <div style={{ fontSize: "15px", fontWeight: 700, color: v.kleur, fontFamily: "inherit" }}>{v.deadline}</div>
+              <div style={{ fontSize: "10px", color: "#888", textTransform: "uppercase", letterSpacing: "1px" }}>Deadline</div>
+              <div style={{ fontSize: "14px", fontWeight: 700, color: v.kleur, fontFamily: "'JetBrains Mono', monospace" }}>{v.deadline}</div>
             </div>
           </div>
         ))}
       </Collapse>
 
       {/* Zelfroosteren */}
-      <Collapse title="Zelfroosteren (vanaf augustus 2026)" color="#63E6E2" icon={Icons.calendar}>
+      <Collapse title="🆕 Zelfroosteren (vanaf augustus 2026)" color="#1ABC9C" icon={Icons.calendar}>
         <div style={{
-          background: "rgba(99,230,226,0.08)",
-          border: "1px solid rgba(99,230,226,0.3)",
-          borderLeft: "4px solid #63E6E2",
+          background: "rgba(26,188,156,0.08)",
+          border: "1px solid rgba(26,188,156,0.3)",
+          borderLeft: "4px solid #1ABC9C",
           borderRadius: "10px",
           padding: "12px",
           marginBottom: "10px",
         }}>
-          <div style={{ fontSize: "14px", color: "#fff", marginBottom: "8px", lineHeight: 1.5 }}>
-            <strong style={{ color: "#63E6E2" }}>Zelfroosteren vervangt dienstwensen.</strong> Eerste rooster: <strong>augustus 2026</strong>.
+          <div style={{ fontSize: "13px", color: "#fff", marginBottom: "8px", lineHeight: 1.5 }}>
+            <strong style={{ color: "#1ABC9C" }}>Zelfroosteren vervangt dienstwensen.</strong> Eerste rooster: <strong>augustus 2026</strong>.
           </div>
-          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "#ccc", lineHeight: 1.7 }}>
             <li>Per ronde een periode openstellen — communicatie via Outlook-agenda</li>
             <li>Vul je gewenste diensten in via app of mijnrooster.amsterdamumc.nl</li>
             <li>Je ziet hoeveel collega's zich al hebben aangemeld voor een dienst</li>
@@ -6206,7 +6565,7 @@ function ZakkaartApp() {
       </Collapse>
 
       {/* Jokers */}
-      <Collapse title="Jokers — extra zwaarwegende wensen" color="#FF375F" icon={Icons.calendar}>
+      <Collapse title="🃏 Jokers — extra zwaarwegende wensen" color="#E91E63" icon={Icons.calendar}>
         <div style={{
           background: "linear-gradient(135deg, rgba(233,30,99,0.12) 0%, rgba(233,30,99,0.03) 100%)",
           border: "1px solid rgba(233,30,99,0.3)",
@@ -6216,16 +6575,16 @@ function ZakkaartApp() {
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
             <div style={{
-              background: "#FF375F", color: "#fff", width: "40px", height: "40px",
+              background: "#E91E63", color: "#fff", width: "40px", height: "40px",
               borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: "22px", fontWeight: 700,
             }}>3</div>
             <div>
-              <div style={{ fontSize: "15px", fontWeight: 700, color: "#fff" }}>jokers per AMW per maand</div>
-              <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)" }}>Niet overdraagbaar</div>
+              <div style={{ fontSize: "14px", fontWeight: 700, color: "#fff" }}>jokers per AMW per maand</div>
+              <div style={{ fontSize: "11px", color: "#999" }}>Niet overdraagbaar</div>
             </div>
           </div>
-          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "#ccc", lineHeight: 1.7 }}>
             <li>Markeer een dienstwens of vrije dag die <strong style={{ color: "#fff" }}>echt belangrijk</strong> is</li>
             <li>Roosteraars wegen deze zwaarder mee — geen garantie</li>
             <li>Serie nachtdiensten: joker bij start = geldt voor hele reeks</li>
@@ -6235,16 +6594,16 @@ function ZakkaartApp() {
       </Collapse>
 
       {/* ATW */}
-      <Collapse title="ATW — arbeidstijdenwet regels" color="#FFD60A" icon={Icons.book}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginBottom: "12px", lineHeight: 1.5, fontStyle: "italic" }}>
+      <Collapse title="⚖ ATW — arbeidstijdenwet regels" color="#F39C12" icon={Icons.book}>
+        <div style={{ fontSize: "11px", color: "#888", marginBottom: "12px", lineHeight: 1.5, fontStyle: "italic" }}>
           Vertaling naar AUMC roostercodes. Het ziekenhuis kan boetes krijgen bij schending.
         </div>
 
         <div style={{ marginBottom: "14px" }}>
-          <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#FFD60A", fontWeight: 700, marginBottom: "6px", borderBottom: "1px solid rgba(255,214,10,0.3)", paddingBottom: "4px" }}>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.5px", color: "#F39C12", fontWeight: 700, marginBottom: "6px", borderBottom: "1px solid rgba(243,156,18,0.3)", paddingBottom: "4px" }}>
             Arbeidstijd
           </div>
-          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "#ccc", lineHeight: 1.7 }}>
             <li>Max <strong style={{ color: "#fff" }}>12 uur per dienst</strong></li>
             <li>Max <strong style={{ color: "#fff" }}>60 uur per week</strong> (ma t/m zo)</li>
             <li>Bij 9 uur/dag → max 6 dagen/week = 54 uur</li>
@@ -6252,10 +6611,10 @@ function ZakkaartApp() {
         </div>
 
         <div style={{ marginBottom: "14px" }}>
-          <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#FFD60A", fontWeight: 700, marginBottom: "6px", borderBottom: "1px solid rgba(255,214,10,0.3)", paddingBottom: "4px" }}>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.5px", color: "#F39C12", fontWeight: 700, marginBottom: "6px", borderBottom: "1px solid rgba(243,156,18,0.3)", paddingBottom: "4px" }}>
             Dagelijkse rust
           </div>
-          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "#ccc", lineHeight: 1.7 }}>
             <li>Norm: <strong style={{ color: "#fff" }}>11 uur</strong> aaneengesloten tussen 2 diensten</li>
             <li>1× per week mag <strong style={{ color: "#fff" }}>8 uur</strong> (bv. avond tot 23:00 → start volgende dag 7:00)</li>
             <li>Dagdienst na avonddienst: standaard niet gewenst, ruilen mag</li>
@@ -6263,49 +6622,49 @@ function ZakkaartApp() {
         </div>
 
         <div style={{ marginBottom: "14px" }}>
-          <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#FFD60A", fontWeight: 700, marginBottom: "6px", borderBottom: "1px solid rgba(255,214,10,0.3)", paddingBottom: "4px" }}>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.5px", color: "#F39C12", fontWeight: 700, marginBottom: "6px", borderBottom: "1px solid rgba(243,156,18,0.3)", paddingBottom: "4px" }}>
             Nachtarbeid
           </div>
-          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "#ccc", lineHeight: 1.7 }}>
             <li>Na <strong style={{ color: "#fff" }}>1 nachtdienst</strong> → 14 uur rust (uitzondering: min 8 uur)</li>
             <li>Na <strong style={{ color: "#fff" }}>3 nachtdiensten</strong> → 46 uur rust</li>
-            <li><strong style={{ color: "#FF453A" }}>BD na A1: NIET toegestaan</strong> (7u45min rust)</li>
-            <li><strong style={{ color: "#30D158" }}>D1 na A1: WEL toegestaan</strong> (8 uur rust)</li>
+            <li><strong style={{ color: "#E74C3C" }}>BD na A1: NIET toegestaan</strong> (7u45min rust)</li>
+            <li><strong style={{ color: "#2ECC71" }}>D1 na A1: WEL toegestaan</strong> (8 uur rust)</li>
           </ul>
         </div>
 
         <div style={{
-          background: "rgba(255,214,10,0.08)",
-          border: "1px solid rgba(255,214,10,0.3)",
+          background: "rgba(243,156,18,0.08)",
+          border: "1px solid rgba(243,156,18,0.3)",
           borderRadius: "8px",
           padding: "10px",
-          fontSize: "13px",
-          color: "rgba(235,235,245,0.8)",
+          fontSize: "12px",
+          color: "#ccc",
           lineHeight: 1.5,
         }}>
-          📅 <strong style={{ color: "#FFD60A" }}>Minimaal 22 vrije weekenden per jaar.</strong> Eén dag in het weekend werken = telt al als gewerkt weekend.
+          📅 <strong style={{ color: "#F39C12" }}>Minimaal 22 vrije weekenden per jaar.</strong> Eén dag in het weekend werken = telt al als gewerkt weekend.
         </div>
       </Collapse>
 
       {/* Onderling ruilen */}
-      <Collapse title="Onderling ruilen via OWS" color="#0A84FF" icon={Icons.calendar}>
-        <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+      <Collapse title="🔄 Onderling ruilen via OWS" color="#3498DB" icon={Icons.calendar}>
+        <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
           <li>Ruilen kan zelf via OWS — niet meer via roosteraars (behalve 3-hoeksruil)</li>
           <li>Collega moet voldoen aan <strong style={{ color: "#fff" }}>functieprofiel, kwalificaties, ATW & cao</strong></li>
           <li>AMW ↔ SPS'er: alleen als SPS'er die dag een anesthesiedag heeft</li>
         </ul>
         <div style={{
           marginTop: "12px",
-          background: "rgba(255,69,58,0.08)",
-          border: "1px solid rgba(255,69,58,0.3)",
-          borderLeft: "4px solid #FF453A",
+          background: "rgba(231,76,60,0.08)",
+          border: "1px solid rgba(231,76,60,0.3)",
+          borderLeft: "4px solid #E74C3C",
           borderRadius: "8px",
           padding: "10px",
-          fontSize: "13px",
-          color: "rgba(235,235,245,0.8)",
+          fontSize: "12px",
+          color: "#ccc",
           lineHeight: 1.5,
         }}>
-          ⚠ <strong style={{ color: "#FF453A" }}>Ruiling &lt;1 dag tevoren</strong> (of vrijdag voor weekend/maandag): <strong style={{ color: "#fff" }}>meld de dagcoördinatie zelf</strong> i.v.m. EPIC-indeling.
+          ⚠ <strong style={{ color: "#E74C3C" }}>Ruiling &lt;1 dag tevoren</strong> (of vrijdag voor weekend/maandag): <strong style={{ color: "#fff" }}>meld de dagcoördinatie zelf</strong> i.v.m. EPIC-indeling.
         </div>
       </Collapse>
 
@@ -6318,11 +6677,11 @@ function ZakkaartApp() {
               gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.7fr)",
               gap: "4px",
               padding: "8px 0",
-              borderBottom: "0.5px solid rgba(84,84,88,0.65)",
-              fontSize: "11px",
+              borderBottom: "1px solid rgba(255,255,255,0.1)",
+              fontSize: "10px",
               textTransform: "uppercase",
-              letterSpacing: "0.3px",
-              color: "rgba(235,235,245,0.45)",
+              letterSpacing: "1px",
+              color: "#666",
               fontWeight: 700,
             }}>
               <div>Dienst</div>
@@ -6335,21 +6694,21 @@ function ZakkaartApp() {
                 gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.7fr)",
                 gap: "4px",
                 padding: "8px 4px",
-                borderBottom: i < groep.codes.length - 1 ? "1px solid rgba(118,118,128,0.18)" : "none",
+                borderBottom: i < groep.codes.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
                 borderLeft: `4px solid ${groep.kleur}`,
                 paddingLeft: "8px",
                 alignItems: "center",
               }}>
                 <div>
-                  <div style={{ fontSize: "13px", color: "#fff", fontWeight: 600, lineHeight: 1.3 }}>{c.naam}</div>
+                  <div style={{ fontSize: "12px", color: "#fff", fontWeight: 600, lineHeight: 1.3 }}>{c.naam}</div>
                 </div>
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontFamily: "inherit", fontSize: "13px", color: groep.kleur, fontWeight: 700 }}>{c.amc}</div>
-                  <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.45)" }}>{c.tijdAMC}</div>
+                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: groep.kleur, fontWeight: 700 }}>{c.amc}</div>
+                  <div style={{ fontSize: "9px", color: "#666" }}>{c.tijdAMC}</div>
                 </div>
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontFamily: "inherit", fontSize: "13px", color: groep.kleur, fontWeight: 700 }}>{c.vu}</div>
-                  <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.45)" }}>{c.tijdVU}</div>
+                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: groep.kleur, fontWeight: 700 }}>{c.vu}</div>
+                  <div style={{ fontSize: "9px", color: "#666" }}>{c.tijdVU}</div>
                 </div>
               </div>
             ))}
@@ -6358,18 +6717,18 @@ function ZakkaartApp() {
       ))}
 
       {/* Studenten */}
-      <Collapse title="Studenten / leerlingen" color="#40C8E0" icon={Icons.users}>
+      <Collapse title="Studenten / leerlingen" color="#16A085" icon={Icons.users}>
         <div style={{ overflowX: "auto" }}>
           <div style={{
             display: "grid",
             gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.7fr)",
             gap: "4px",
             padding: "8px 0",
-            borderBottom: "0.5px solid rgba(84,84,88,0.65)",
-            fontSize: "11px",
+            borderBottom: "1px solid rgba(255,255,255,0.1)",
+            fontSize: "10px",
             textTransform: "uppercase",
-            letterSpacing: "0.3px",
-            color: "rgba(235,235,245,0.45)",
+            letterSpacing: "1px",
+            color: "#666",
             fontWeight: 700,
           }}>
             <div>Dienst</div>
@@ -6382,19 +6741,19 @@ function ZakkaartApp() {
               gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 0.7fr)",
               gap: "4px",
               padding: "8px 4px",
-              borderBottom: i < ROOSTER_STUDENT.length - 1 ? "1px solid rgba(118,118,128,0.18)" : "none",
-              borderLeft: "4px solid #40C8E0",
+              borderBottom: i < ROOSTER_STUDENT.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+              borderLeft: "4px solid #16A085",
               paddingLeft: "8px",
               alignItems: "center",
             }}>
-              <div style={{ fontSize: "13px", color: "#fff", fontWeight: 600, lineHeight: 1.3 }}>{c.naam}</div>
+              <div style={{ fontSize: "12px", color: "#fff", fontWeight: 600, lineHeight: 1.3 }}>{c.naam}</div>
               <div style={{ textAlign: "center" }}>
-                <div style={{ fontFamily: "inherit", fontSize: "13px", color: "#40C8E0", fontWeight: 700 }}>{c.amc}</div>
-                <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.45)" }}>{c.tijdAMC}</div>
+                <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#16A085", fontWeight: 700 }}>{c.amc}</div>
+                <div style={{ fontSize: "9px", color: "#666" }}>{c.tijdAMC}</div>
               </div>
               <div style={{ textAlign: "center" }}>
-                <div style={{ fontFamily: "inherit", fontSize: "13px", color: "#40C8E0", fontWeight: 700 }}>{c.vu}</div>
-                <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.45)" }}>{c.tijdVU}</div>
+                <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12px", color: "#16A085", fontWeight: 700 }}>{c.vu}</div>
+                <div style={{ fontSize: "9px", color: "#666" }}>{c.tijdVU}</div>
               </div>
             </div>
           ))}
@@ -6402,8 +6761,8 @@ function ZakkaartApp() {
       </Collapse>
 
       {/* Diensttoeslagen */}
-      <Collapse title="Diensttoeslagen (CAO-codes)" color="#FFD60A" icon={Icons.calc}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginBottom: "10px", lineHeight: 1.5 }}>
+      <Collapse title="Diensttoeslagen (CAO-codes)" color="#F39C12" icon={Icons.calc}>
+        <div style={{ fontSize: "11px", color: "#888", marginBottom: "10px", lineHeight: 1.5 }}>
           Codes die je terugziet in je rooster of jaarurenkaart.
         </div>
         {DIENST_TOESLAGEN.map((t, i) => (
@@ -6412,39 +6771,39 @@ function ZakkaartApp() {
             gridTemplateColumns: "70px minmax(0, 1fr)",
             gap: "10px",
             padding: "8px 0",
-            borderBottom: i < DIENST_TOESLAGEN.length - 1 ? "1px solid rgba(118,118,128,0.18)" : "none",
+            borderBottom: i < DIENST_TOESLAGEN.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
             alignItems: "start",
           }}>
             <div style={{
-              fontFamily: "inherit",
-              fontSize: "13px",
+              fontFamily: "'JetBrains Mono', monospace",
+              fontSize: "12px",
               fontWeight: 700,
-              color: "#FFD60A",
-              background: "rgba(255,214,10,0.12)",
+              color: "#F39C12",
+              background: "rgba(243,156,18,0.12)",
               padding: "4px 6px",
               borderRadius: "4px",
               textAlign: "center",
             }}>{t.code}</div>
-            <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.4, paddingTop: "4px" }}>{t.uitleg}</div>
+            <div style={{ fontSize: "12px", color: "#ccc", lineHeight: 1.4, paddingTop: "4px" }}>{t.uitleg}</div>
           </div>
         ))}
       </Collapse>
 
       {/* Balansverlof */}
-      <Collapse title="Balansverlof" color="#40C8E0" icon={Icons.calc}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginBottom: "12px", lineHeight: 1.5, fontStyle: "italic" }}>
+      <Collapse title="💰 Balansverlof" color="#16A085" icon={Icons.calc}>
+        <div style={{ fontSize: "11px", color: "#888", marginBottom: "12px", lineHeight: 1.5, fontStyle: "italic" }}>
           Verlofuren sparen zonder vervaltermijn — voor je werk-privé balans.
         </div>
 
         <div style={{
-          background: "rgba(64,200,224,0.08)",
-          border: "1px solid rgba(64,200,224,0.3)",
-          borderLeft: "4px solid #40C8E0",
+          background: "rgba(22,160,133,0.08)",
+          border: "1px solid rgba(22,160,133,0.3)",
+          borderLeft: "4px solid #16A085",
           borderRadius: "10px",
           padding: "12px",
           marginBottom: "10px",
         }}>
-          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+          <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "#ccc", lineHeight: 1.7 }}>
             <li>Sparen tot <strong style={{ color: "#fff" }}>max 100× je weekuren</strong> (36 u → 3600 u)</li>
             <li><strong style={{ color: "#fff" }}>Verjaart NIET</strong> — i.t.t. wettelijk (1,5 jr) / bovenwettelijk (5 jr)</li>
             <li>Opnemen alleen in overleg met leidinggevende</li>
@@ -6452,58 +6811,58 @@ function ZakkaartApp() {
         </div>
 
         <div style={{ marginBottom: "14px" }}>
-          <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#40C8E0", fontWeight: 700, marginBottom: "8px", borderBottom: "1px solid rgba(64,200,224,0.3)", paddingBottom: "4px" }}>
+          <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.5px", color: "#16A085", fontWeight: 700, marginBottom: "8px", borderBottom: "1px solid rgba(22,160,133,0.3)", paddingBottom: "4px" }}>
             📅 Koopperiodes (in MijnHR)
           </div>
           <div style={{
             display: "grid",
             gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.2fr)",
             gap: "6px",
-            fontSize: "13px",
-            color: "rgba(235,235,245,0.8)",
+            fontSize: "12px",
+            color: "#ccc",
           }}>
             <div style={{ fontWeight: 600, color: "#fff" }}>Vakantietoeslag</div>
-            <div style={{ fontFamily: "inherit", color: "#40C8E0" }}>18 april – 8 mei</div>
+            <div style={{ fontFamily: "'JetBrains Mono', monospace", color: "#16A085" }}>18 april – 8 mei</div>
             <div style={{ fontWeight: 600, color: "#fff" }}>Eindejaarsuitkering</div>
-            <div style={{ fontFamily: "inherit", color: "#40C8E0" }}>17 okt – 8 nov</div>
+            <div style={{ fontFamily: "'JetBrains Mono', monospace", color: "#16A085" }}>17 okt – 8 nov</div>
           </div>
         </div>
 
         <div style={{
-          background: "rgba(255,214,10,0.08)",
-          border: "1px solid rgba(255,214,10,0.3)",
-          borderLeft: "4px solid #FFD60A",
+          background: "rgba(243,156,18,0.08)",
+          border: "1px solid rgba(243,156,18,0.3)",
+          borderLeft: "4px solid #F39C12",
           borderRadius: "8px",
           padding: "10px",
-          fontSize: "13px",
-          color: "rgba(235,235,245,0.8)",
+          fontSize: "12px",
+          color: "#ccc",
           lineHeight: 1.5,
           marginBottom: "10px",
         }}>
-          ⚠ <strong style={{ color: "#FFD60A" }}>Pensioenwaarschuwing:</strong> max <strong style={{ color: "#fff" }}>10% van bruto jaaruren</strong> kopen per jaar — anders lagere pensioenopbouw met terugwerkende kracht.
+          ⚠ <strong style={{ color: "#F39C12" }}>Pensioenwaarschuwing:</strong> max <strong style={{ color: "#fff" }}>10% van bruto jaaruren</strong> kopen per jaar — anders lagere pensioenopbouw met terugwerkende kracht.
         </div>
 
         <div style={{
-          background: "rgba(255,69,58,0.08)",
-          border: "1px solid rgba(255,69,58,0.3)",
-          borderLeft: "4px solid #FF453A",
+          background: "rgba(231,76,60,0.08)",
+          border: "1px solid rgba(231,76,60,0.3)",
+          borderLeft: "4px solid #E74C3C",
           borderRadius: "8px",
           padding: "10px",
-          fontSize: "13px",
-          color: "rgba(235,235,245,0.8)",
+          fontSize: "12px",
+          color: "#ccc",
           lineHeight: 1.5,
         }}>
-          🚫 <strong style={{ color: "#FF453A" }}>Bij pensionering niet uit te betalen</strong> — wel inzetbaar vóór pensioen. Bij uitdiensttreding (anders dan pensioen): wél uit te betalen.
+          🚫 <strong style={{ color: "#E74C3C" }}>Bij pensionering niet uit te betalen</strong> — wel inzetbaar vóór pensioen. Bij uitdiensttreding (anders dan pensioen): wél uit te betalen.
         </div>
 
-        <div style={{ fontSize: "11px", color: "rgba(235,235,245,0.45)", marginTop: "10px", textAlign: "right", fontStyle: "italic" }}>
+        <div style={{ fontSize: "10px", color: "#666", marginTop: "10px", textAlign: "right", fontStyle: "italic" }}>
           Volledige uitleg: K2 iProva → "Balansverlof"
         </div>
       </Collapse>
 
       {/* Tips */}
-      <Collapse title="Tips & contact" color="#0A84FF" icon={Icons.phone}>
-        <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+      <Collapse title="Tips & contact" color="#3498DB" icon={Icons.phone}>
+        <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
           <li><strong style={{ color: "#fff" }}>Periode invoeren:</strong> 1<sup>e</sup> t/m laatste dag van de maand (niet 1<sup>e</sup> tot 1<sup>e</sup>)</li>
           <li><strong style={{ color: "#fff" }}>Jaarurenkaart</strong> = voorheen "moederkaart" — real-time saldo</li>
           <li>Uitwisselaars: één rooster (niet meer twee)</li>
@@ -6515,60 +6874,60 @@ function ZakkaartApp() {
 
   const renderBuizen = () => (
     <div>
-      <Collapse title="Buissoorten AUMC, locatie AMC — CDL" color="#FF453A" defaultOpen={true} icon={Icons.tube}>
-        <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.45)", marginBottom: "10px" }}>
+      <Collapse title="Buissoorten AUMC, locatie AMC — CDL" color="#E74C3C" defaultOpen={true} icon={Icons.tube}>
+        <div style={{ fontSize: "11px", color: "#666", marginBottom: "10px" }}>
           Tik op de dop voor een afbeelding · AUMC, locatie AMC
         </div>
         {BUISSOORTEN.map((buis, i) => (
           <div key={i} style={{
             display: "flex", alignItems: "center", gap: "10px",
             padding: "9px 0",
-            borderBottom: i < BUISSOORTEN.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+            borderBottom: i < BUISSOORTEN.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
           }}>
             <button onClick={() => setSelectedBuis(buis)} style={{
               width: "44px", height: "44px", borderRadius: "10px", background: buis.dopKleur,
               flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center",
               justifyContent: "center", gap: "1px",
-              fontSize: "11px", fontWeight: 700, color: buis.dopTekst,
+              fontSize: "10px", fontWeight: 700, color: buis.dopTekst,
               border: "2px solid rgba(255,255,255,0.2)", cursor: "pointer", fontFamily: "inherit",
             }}>
               <span>{buis.code}</span>
-              <span style={{ fontSize: "11px", opacity: 0.7 }}>🔍</span>
+              <span style={{ fontSize: "8px", opacity: 0.7 }}>🔍</span>
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 600, color: "#fff", fontSize: "14px" }}>{buis.kenmerk}</div>
-              <div style={{ fontSize: "13px", color: "#0A84FF", marginTop: "2px" }}>{buis.doel}</div>
-              <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", marginTop: "1px" }}>
-                {buis.anticoagulans !== "—" && <span style={{ color: "rgba(235,235,245,0.6)" }}>{buis.anticoagulans} · </span>}
+              <div style={{ fontWeight: 600, color: "#fff", fontSize: "13px" }}>{buis.kenmerk}</div>
+              <div style={{ fontSize: "12px", color: "#3498DB", marginTop: "2px" }}>{buis.doel}</div>
+              <div style={{ fontSize: "11px", color: "#888", marginTop: "1px" }}>
+                {buis.anticoagulans !== "—" && <span style={{ color: "#aaa" }}>{buis.anticoagulans} · </span>}
                 <span>{buis.volume}</span>
-                {buis.bestelnr !== "—" && <span style={{ color: "rgba(235,235,245,0.45)" }}> · #{buis.bestelnr}</span>}
+                {buis.bestelnr !== "—" && <span style={{ color: "#555" }}> · #{buis.bestelnr}</span>}
               </div>
               {buis.opmerking && (
-                <div style={{ fontSize: "12px", color: "#FFD60A", marginTop: "2px" }}>⚠ {buis.opmerking}</div>
+                <div style={{ fontSize: "11px", color: "#F39C12", marginTop: "2px" }}>⚠ {buis.opmerking}</div>
               )}
             </div>
           </div>
         ))}
       </Collapse>
 
-      <Collapse title="Niet versturen via buizenpost" color="#FF453A" icon={Icons.alert}>
+      <Collapse title="Niet versturen via buizenpost" color="#E74C3C" icon={Icons.alert}>
         {NIET_BUIZENPOST.map((item, i) => (
           <div key={i} style={{
-            fontSize: "14px", color: "rgba(235,235,245,0.8)",
+            fontSize: "13px", color: "#ccc",
             padding: "6px 0 6px 16px", position: "relative",
-            borderBottom: i < NIET_BUIZENPOST.length - 1 ? "1px solid rgba(118,118,128,0.24)" : "none",
+            borderBottom: i < NIET_BUIZENPOST.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
           }}>
-            <span style={{ position: "absolute", left: 0, color: "#FF453A" }}>✕</span>
+            <span style={{ position: "absolute", left: 0, color: "#E74C3C" }}>✕</span>
             {item}
           </div>
         ))}
       </Collapse>
 
-      <Collapse title="Etiket plakken" color="#0A84FF" icon={Icons.tube}>
-        <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+      <Collapse title="Etiket plakken" color="#3498DB" icon={Icons.tube}>
+        <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
           Plak etiketten correct op de bijbehorende buizen.
         </div>
-        <div style={{ marginTop: "10px", background: "rgba(10,132,255,0.08)", borderRadius: "8px", padding: "10px", fontSize: "13px", color: "#0A84FF", border: "1px solid rgba(10,132,255,0.15)", lineHeight: 1.6 }}>
+        <div style={{ marginTop: "10px", background: "rgba(52,152,219,0.08)", borderRadius: "8px", padding: "10px", fontSize: "12px", color: "#3498DB", border: "1px solid rgba(52,152,219,0.15)", lineHeight: 1.6 }}>
           💡 Citraatbuis: na het vullen minimaal <strong>10 seconden</strong> aangekoppeld laten.
         </div>
       </Collapse>
@@ -6578,17 +6937,17 @@ function ZakkaartApp() {
   const renderECG = () => {
     const tabStyle = (id) => ({
       flex: 1, padding: "8px 4px", borderRadius: "8px", border: "none",
-      fontFamily: "inherit", fontWeight: 600, fontSize: "13px", cursor: "pointer",
-      background: ecgTab === id ? "#FF453A" : "rgba(118,118,128,0.24)",
-      color: ecgTab === id ? "#fff" : "rgba(235,235,245,0.6)",
+      fontFamily: "inherit", fontWeight: 600, fontSize: "12px", cursor: "pointer",
+      background: ecgTab === id ? "#E74C3C" : "rgba(255,255,255,0.06)",
+      color: ecgTab === id ? "#fff" : "#888",
       transition: "all 0.2s",
     });
     const row = (label, value, note) => (
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start",
-        padding:"6px 0", borderBottom:"0.5px solid rgba(84,84,88,0.65)", gap:8 }}>
-        <span style={{ fontSize:"12px", color:"rgba(235,235,245,0.8)", flex:1 }}>{label}</span>
+        padding:"6px 0", borderBottom:"1px solid rgba(255,255,255,0.05)", gap:8 }}>
+        <span style={{ fontSize:"12px", color:"#ccc", flex:1 }}>{label}</span>
         <span style={{ fontSize:"12px", color:"#fff", fontWeight:600, textAlign:"right", maxWidth:"55%" }}>{value}</span>
-        {note && <div style={{ fontSize:"10px", color:"#FFD60A", marginTop:2 }}>{note}</div>}
+        {note && <div style={{ fontSize:"10px", color:"#F39C12", marginTop:2 }}>{note}</div>}
       </div>
     );
     // Baseline helpers
@@ -6601,27 +6960,27 @@ function ZakkaartApp() {
 
     const ECG_PATRONEN_SECTIONS = [
       {
-        title: "Basisbegrippen papier", color: "#0A84FF",
+        title: "Basisbegrippen papier", color: "#3498DB",
         svg: {
           viewBox: "0 0 320 80",
           paths: [
-            { d: "M0,55 L320,55", color:"rgba(235,235,245,0.6)", w:0.5 },
+            { d: "M0,55 L320,55", color:"#999", w:0.5 },
             // Annotatiepijlen
-            { d: "M20,70 L60,70", color:"#0A84FF", w:1.5 },
-            { d: "M20,72 L20,68", color:"#0A84FF", w:1.5 },
-            { d: "M60,72 L60,68", color:"#0A84FF", w:1.5 },
-            { d: "M80,70 L84,70", color:"#FF453A", w:1.5 },
-            { d: "M80,72 L80,68", color:"#FF453A", w:1.5 },
-            { d: "M84,72 L84,68", color:"#FF453A", w:1.5 },
+            { d: "M20,70 L60,70", color:"#3498DB", w:1.5 },
+            { d: "M20,72 L20,68", color:"#3498DB", w:1.5 },
+            { d: "M60,72 L60,68", color:"#3498DB", w:1.5 },
+            { d: "M80,70 L84,70", color:"#E74C3C", w:1.5 },
+            { d: "M80,72 L80,68", color:"#E74C3C", w:1.5 },
+            { d: "M84,72 L84,68", color:"#E74C3C", w:1.5 },
             // mV lijn
-            { d: "M200,55 L200,35", color:"#30D158", w:1.5 },
-            { d: "M198,35 L202,35", color:"#30D158", w:1.5 },
-            { d: "M200,35 L220,35 L220,55", color:"#30D158", w:1.5 },
+            { d: "M200,55 L200,35", color:"#2ECC71", w:1.5 },
+            { d: "M198,35 L202,35", color:"#2ECC71", w:1.5 },
+            { d: "M200,35 L220,35 L220,55", color:"#2ECC71", w:1.5 },
           ],
           labels: [
-            { x:22, y:78, t:"5mm = 0,20s (groot)", color:"#0A84FF", size:7 },
-            { x:80, y:78, t:"1mm = 0,04s", color:"#FF453A", size:7 },
-            { x:222, y:44, t:"10mm = 1mV", color:"#30D158", size:7 },
+            { x:22, y:78, t:"5mm = 0,20s (groot)", color:"#3498DB", size:7 },
+            { x:80, y:78, t:"1mm = 0,04s", color:"#E74C3C", size:7 },
+            { x:222, y:44, t:"10mm = 1mV", color:"#2ECC71", size:7 },
           ]
         },
         items: [
@@ -6632,7 +6991,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        title: "Normaal sinusritme", color: "#30D158",
+        title: "Normaal sinusritme", color: "#2ECC71",
         svg: {
           viewBox: "0 0 320 80",
           paths: [
@@ -6643,9 +7002,9 @@ function ZakkaartApp() {
             { d: sinus4, color:"#CC0000", w:1.5 },
           ],
           labels: [
-            { x:12, y:50, t:"P", color:"#30D158", size:8, bold:true },
-            { x:29, y:9, t:"R", color:"#30D158", size:8, bold:true },
-            { x:45, y:50, t:"T", color:"#30D158", size:8, bold:true },
+            { x:12, y:50, t:"P", color:"#2ECC71", size:8, bold:true },
+            { x:29, y:9, t:"R", color:"#2ECC71", size:8, bold:true },
+            { x:45, y:50, t:"T", color:"#2ECC71", size:8, bold:true },
             { x:120, y:68, t:"60–100/min, regelmatig", color:"#333", size:8 },
           ]
         },
@@ -6656,7 +7015,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        title: "Ventrikelextrasystole (VES)", color: "#FF9F0A",
+        title: "Ventrikelextrasystole (VES)", color: "#E67E22",
         svg: {
           viewBox: "0 0 320 80",
           paths: [
@@ -6664,13 +7023,13 @@ function ZakkaartApp() {
             { d: "M4,55 L8,55 C12,55 14,55 16,52 C18,49 20,49 22,52 C24,55 26,55 28,55 L32,55 L33,53 L34,14 L35,62 L36,55 L40,55 C42,55 44,55 48,53 C52,51 54,51 58,53 C60,55 62,55 70,55", color:"#CC0000", w:1.5 },
             { d: "M70,55 C74,55 76,55 78,52 C80,49 82,49 84,52 C86,55 88,55 90,55 L94,55 L95,53 L96,14 L97,62 L98,55 L102,55 C104,55 106,55 110,53 C114,51 116,51 120,53 C122,55 124,55 130,55", color:"#CC0000", w:1.5 },
             // VES: breed, bizarre morfologie, geen P, compensatoire pauze
-            { d: "M130,55 L138,55 L140,58 L142,20 L144,68 L146,58 L150,52 L154,58 L156,55 L168,55", color:"#FF9F0A", w:2 },
+            { d: "M130,55 L138,55 L140,58 L142,20 L144,68 L146,58 L150,52 L154,58 L156,55 L168,55", color:"#E67E22", w:2 },
             // normale slag na pauze
             { d: "M168,55 C172,55 174,55 176,52 C178,49 180,49 182,52 C184,55 186,55 188,55 L192,55 L193,53 L194,14 L195,62 L196,55 L200,55 C202,55 204,55 208,53 C212,51 214,51 218,53 C220,55 222,55 226,55 L316,55", color:"#CC0000", w:1.5 },
           ],
           labels: [
-            { x:135, y:18, t:"VES", color:"#FF9F0A", size:8, bold:true },
-            { x:134, y:74, t:"breed, geen P, comp. pauze", color:"#FF9F0A", size:7 },
+            { x:135, y:18, t:"VES", color:"#E67E22", size:8, bold:true },
+            { x:134, y:74, t:"breed, geen P, comp. pauze", color:"#E67E22", size:7 },
           ]
         },
         items: [
@@ -6681,35 +7040,35 @@ function ZakkaartApp() {
         ]
       },
       {
-        title: "Bundeltakblokken", color: "#BF5AF2",
+        title: "Bundeltakblokken", color: "#9B59B6",
         svg: {
           viewBox: "0 0 320 130",
           paths: [
             // Label lijnen
-            { d: "M4,10 L316,10", color:"rgba(235,235,245,0.8)", w:0.3 },
-            { d: "M4,75 L316,75", color:"rgba(235,235,245,0.8)", w:0.3 },
+            { d: "M4,10 L316,10", color:"#ddd", w:0.3 },
+            { d: "M4,75 L316,75", color:"#ddd", w:0.3 },
             // === RBTB — bovenste helft, V1 lead ===
             // RBTB in V1: RsR' patroon (rabbit ear) — eindigt positief
-            { d: "M10,40 L14,40 L15,38 L17,20 L18,44 L19,40 L22,38 L24,22 L25,42 L26,40 L32,40 C36,40 38,40 42,38 C46,36 48,36 52,38 C54,40 56,40 60,40", color:"#BF5AF2", w:1.8 },
-            { d: "M70,40 L74,40 L75,38 L77,20 L78,44 L79,40 L82,38 L84,22 L85,42 L86,40 L92,40 C96,40 98,40 102,38 C106,36 108,36 112,38 C114,40 116,40 120,40", color:"#BF5AF2", w:1.8 },
+            { d: "M10,40 L14,40 L15,38 L17,20 L18,44 L19,40 L22,38 L24,22 L25,42 L26,40 L32,40 C36,40 38,40 42,38 C46,36 48,36 52,38 C54,40 56,40 60,40", color:"#9B59B6", w:1.8 },
+            { d: "M70,40 L74,40 L75,38 L77,20 L78,44 L79,40 L82,38 L84,22 L85,42 L86,40 L92,40 C96,40 98,40 102,38 C106,36 108,36 112,38 C114,40 116,40 120,40", color:"#9B59B6", w:1.8 },
             // RBTB in V6: breed S na R — eindigt negatief
-            { d: "M10,105 L18,105 L19,103 L20,85 L21,112 L22,105 L26,112 L28,115 L30,105 L36,105 C40,105 42,105 46,103 C50,101 52,101 56,103 C58,105 60,105 64,105", color:"#BF5AF2", w:1.8 },
-            { d: "M74,105 L82,105 L83,103 L84,85 L85,112 L86,105 L90,112 L92,115 L94,105 L100,105 C104,105 106,105 110,103 C114,101 116,101 120,103 C122,105 124,105 128,105", color:"#BF5AF2", w:1.8 },
+            { d: "M10,105 L18,105 L19,103 L20,85 L21,112 L22,105 L26,112 L28,115 L30,105 L36,105 C40,105 42,105 46,103 C50,101 52,101 56,103 C58,105 60,105 64,105", color:"#9B59B6", w:1.8 },
+            { d: "M74,105 L82,105 L83,103 L84,85 L85,112 L86,105 L90,112 L92,115 L94,105 L100,105 C104,105 106,105 110,103 C114,101 116,101 120,103 C122,105 124,105 128,105", color:"#9B59B6", w:1.8 },
             // === LBTB — rechter helft ===
             // LBTB in V1: QS of rS patroon — eindigt negatief
-            { d: "M170,40 L174,40 L176,30 L178,46 L180,40 L190,40 C194,40 196,40 200,38 C204,36 206,36 210,38 C212,40 214,40 218,40", color:"#FF453A", w:1.8 },
-            { d: "M228,40 L232,40 L234,30 L236,46 L238,40 L248,40 C252,40 254,40 258,38 C262,36 264,36 268,38 C270,40 272,40 276,40 L300,40", color:"#FF453A", w:1.8 },
+            { d: "M170,40 L174,40 L176,30 L178,46 L180,40 L190,40 C194,40 196,40 200,38 C204,36 206,36 210,38 C212,40 214,40 218,40", color:"#E74C3C", w:1.8 },
+            { d: "M228,40 L232,40 L234,30 L236,46 L238,40 L248,40 C252,40 254,40 258,38 C262,36 264,36 268,38 C270,40 272,40 276,40 L300,40", color:"#E74C3C", w:1.8 },
             // LBTB in V6: brede R, geen Q, positief eindigt
-            { d: "M170,105 L178,105 L180,80 L182,115 L184,105 L190,105 C194,105 196,105 200,103 C204,101 206,101 210,103 C212,105 214,105 218,105", color:"#FF453A", w:1.8 },
-            { d: "M228,105 L236,105 L238,80 L240,115 L242,105 L248,105 C252,105 254,105 258,103 C262,101 264,101 268,103 C270,105 272,105 276,105 L300,105", color:"#FF453A", w:1.8 },
+            { d: "M170,105 L178,105 L180,80 L182,115 L184,105 L190,105 C194,105 196,105 200,103 C204,101 206,101 210,103 C212,105 214,105 218,105", color:"#E74C3C", w:1.8 },
+            { d: "M228,105 L236,105 L238,80 L240,115 L242,105 L248,105 C252,105 254,105 258,103 C262,101 264,101 268,103 C270,105 272,105 276,105 L300,105", color:"#E74C3C", w:1.8 },
           ],
           labels: [
-            { x:4, y:9, t:"RBTB", color:"#BF5AF2", size:9, bold:true },
-            { x:4, y:74, t:"LBTB", color:"#FF453A", size:9, bold:true },
-            { x:4, y:52, t:"V1 — RsR'", color:"#BF5AF2", size:7 },
-            { x:4, y:118, t:"V1 — QS/rS", color:"#FF453A", size:7 },
-            { x:140, y:52, t:"V6 — breed S", color:"#BF5AF2", size:7 },
-            { x:140, y:118, t:"V6 — brede R", color:"#FF453A", size:7 },
+            { x:4, y:9, t:"RBTB", color:"#9B59B6", size:9, bold:true },
+            { x:4, y:74, t:"LBTB", color:"#E74C3C", size:9, bold:true },
+            { x:4, y:52, t:"V1 — RsR'", color:"#9B59B6", size:7 },
+            { x:4, y:118, t:"V1 — QS/rS", color:"#E74C3C", size:7 },
+            { x:140, y:52, t:"V6 — breed S", color:"#9B59B6", size:7 },
+            { x:140, y:118, t:"V6 — brede R", color:"#E74C3C", size:7 },
           ]
         },
         items: [
@@ -6723,23 +7082,23 @@ function ZakkaartApp() {
         ]
       },
       {
-        title: "Linker ventrikelhypertrofie (LVH)", color: "#63E6E2",
+        title: "Linker ventrikelhypertrofie (LVH)", color: "#1ABC9C",
         svg: {
           viewBox: "0 0 320 100",
           paths: [
             // V5/V6: hoge R (>35mm = 35px hier 3.5x schaal => toon als relatief hoog)
-            { d: "M10,65 L14,65 L15,63 L16,5 L17,72 L18,65 L22,65 C26,65 28,65 32,62 C36,59 38,59 42,62 C44,65 46,65 52,65", color:"#63E6E2", w:1.8 },
-            { d: "M62,65 L66,65 L67,63 L68,5 L69,72 L70,65 L74,65 C78,65 80,65 84,62 C88,59 90,59 94,62 C96,65 98,65 104,65", color:"#63E6E2", w:1.8 },
+            { d: "M10,65 L14,65 L15,63 L16,5 L17,72 L18,65 L22,65 C26,65 28,65 32,62 C36,59 38,59 42,62 C44,65 46,65 52,65", color:"#1ABC9C", w:1.8 },
+            { d: "M62,65 L66,65 L67,63 L68,5 L69,72 L70,65 L74,65 C78,65 80,65 84,62 C88,59 90,59 94,62 C96,65 98,65 104,65", color:"#1ABC9C", w:1.8 },
             // V1: diepe S golf
-            { d: "M160,42 L166,42 L168,44 L170,65 L171,40 L172,42 L178,42 C182,42 184,42 188,40 C192,38 194,38 198,40 C200,42 202,42 208,42", color:"#63E6E2", w:1.8 },
-            { d: "M218,42 L224,42 L226,44 L228,65 L229,40 L230,42 L236,42 C240,42 242,42 246,40 C250,38 252,38 256,40 C258,42 260,42 266,42", color:"#63E6E2", w:1.8 },
+            { d: "M160,42 L166,42 L168,44 L170,65 L171,40 L172,42 L178,42 C182,42 184,42 188,40 C192,38 194,38 198,40 C200,42 202,42 208,42", color:"#1ABC9C", w:1.8 },
+            { d: "M218,42 L224,42 L226,44 L228,65 L229,40 L230,42 L236,42 C240,42 242,42 246,40 C250,38 252,38 256,40 C258,42 260,42 266,42", color:"#1ABC9C", w:1.8 },
             // Sokolow annotatie
-            { d: "M68,5 L68,2 L170,2 L170,5", color:"#FF453A", w:1 },
+            { d: "M68,5 L68,2 L170,2 L170,5", color:"#E74C3C", w:1 },
           ],
           labels: [
-            { x:4, y:14, t:"V5/V6 — hoge R", color:"#63E6E2", size:7 },
-            { x:153, y:68, t:"V1 — diepe S", color:"#63E6E2", size:7 },
-            { x:90, y:9, t:"S(V1) + R(V5/V6) > 35 mm = Sokolow", color:"#FF453A", size:7 },
+            { x:4, y:14, t:"V5/V6 — hoge R", color:"#1ABC9C", size:7 },
+            { x:153, y:68, t:"V1 — diepe S", color:"#1ABC9C", size:7 },
+            { x:90, y:9, t:"S(V1) + R(V5/V6) > 35 mm = Sokolow", color:"#E74C3C", size:7 },
           ]
         },
         items: [
@@ -6750,21 +7109,21 @@ function ZakkaartApp() {
         ]
       },
       {
-        title: "Supraventriculaire tachycardieën (SVT)", color: "#FF453A",
+        title: "Supraventriculaire tachycardieën (SVT)", color: "#E74C3C",
         svg: {
           viewBox: "0 0 320 160",
           paths: [
             // === AVNRT: smal QRS snel, retrograde P in of vlak na QRS ===
-            { d: "M8,32 L10,32 L11,30 L12,8 L13,36 L14,32 L20,32 L21,30 L22,8 L23,36 L24,32 L30,32 L31,30 L32,8 L33,36 L34,32 L40,32 L41,30 L42,8 L43,36 L44,32 L50,32 L51,30 L52,8 L53,36 L54,32 L60,32 L61,30 L62,8 L63,36 L64,32 L70,32 L71,30 L72,8 L73,36 L74,32 L80,32 L81,30 L82,8 L83,36 L84,32 L90,32 L91,30 L92,8 L93,36 L94,32 L100,32 L316,32", color:"#FF453A", w:1.6 },
+            { d: "M8,32 L10,32 L11,30 L12,8 L13,36 L14,32 L20,32 L21,30 L22,8 L23,36 L24,32 L30,32 L31,30 L32,8 L33,36 L34,32 L40,32 L41,30 L42,8 L43,36 L44,32 L50,32 L51,30 L52,8 L53,36 L54,32 L60,32 L61,30 L62,8 L63,36 L64,32 L70,32 L71,30 L72,8 L73,36 L74,32 L80,32 L81,30 L82,8 L83,36 L84,32 L90,32 L91,30 L92,8 L93,36 L94,32 L100,32 L316,32", color:"#E74C3C", w:1.6 },
             // === Boezemfibrilleren: onregelmatig, golvende basislijn, chaotisch ===
             { d: "M8,80 C12,78 14,82 16,79 C18,76 20,81 22,80 L23,78 L24,58 L25,84 L26,80 C30,78 32,82 34,79 L36,80 C38,78 40,83 42,80 L44,78 L45,76 L46,58 L47,84 L48,80 C52,77 54,82 56,79 C60,76 62,81 64,80 L65,78 L66,58 L67,84 L68,80 C72,78 74,82 76,79 C80,76 82,82 84,80 L86,78 L87,58 L88,84 L89,80 C94,77 96,82 98,79 C102,76 104,81 106,80 L107,78 L108,58 L109,84 L110,80 C114,78 116,82 118,79 C122,76 124,81 126,80 L316,80", color:"#CC0000", w:1.5 },
             // === Boezemflutter: zaagvorm basislijn, regelmatig ===
-            { d: "M8,128 L16,118 L16.5,130 L24,120 L24.5,132 L32,122 L32.5,134 L40,124 L40.5,136 L48,120 L48.5,132 L56,122 L56.5,134 L64,124 L65,128 L66,126 L67,108 L68,134 L69,128 L76,120 L76.5,132 L84,122 L84.5,134 L92,124 L92.5,136 L100,120 L100.5,132 L108,122 L108.5,134 L116,124 L117,128 L118,126 L119,108 L120,134 L121,128 L128,120 L128.5,132 L136,122 L136.5,134 L144,124 L144.5,136 L152,120 L152.5,132 L160,122 L160.5,134 L168,124 L169,128 L170,126 L171,108 L172,134 L173,128 L316,128", color:"#FF453A", w:1.5 },
+            { d: "M8,128 L16,118 L16.5,130 L24,120 L24.5,132 L32,122 L32.5,134 L40,124 L40.5,136 L48,120 L48.5,132 L56,122 L56.5,134 L64,124 L65,128 L66,126 L67,108 L68,134 L69,128 L76,120 L76.5,132 L84,122 L84.5,134 L92,124 L92.5,136 L100,120 L100.5,132 L108,122 L108.5,134 L116,124 L117,128 L118,126 L119,108 L120,134 L121,128 L128,120 L128.5,132 L136,122 L136.5,134 L144,124 L144.5,136 L152,120 L152.5,132 L160,122 L160.5,134 L168,124 L169,128 L170,126 L171,108 L172,134 L173,128 L316,128", color:"#E74C3C", w:1.5 },
           ],
           labels: [
-            { x:4, y:14, t:"AVNRT — smal QRS, snel (~170/min)", color:"#FF453A", size:7, bold:true },
+            { x:4, y:14, t:"AVNRT — smal QRS, snel (~170/min)", color:"#E74C3C", size:7, bold:true },
             { x:4, y:62, t:"Boezemfibrilleren — onregelmatig, golvend", color:"#CC0000", size:7, bold:true },
-            { x:4, y:112, t:"Boezemflutter — zaagvorm, regelmatig 2:1", color:"#FF453A", size:7, bold:true },
+            { x:4, y:112, t:"Boezemflutter — zaagvorm, regelmatig 2:1", color:"#E74C3C", size:7, bold:true },
           ]
         },
         items: [
@@ -6778,18 +7137,18 @@ function ZakkaartApp() {
         ]
       },
       {
-        title: "Ventrikeltachycardie (VT)", color: "#FF453A",
+        title: "Ventrikeltachycardie (VT)", color: "#E74C3C",
         svg: {
           viewBox: "0 0 320 80",
           paths: [
             // 2 normale slagen dan VT start
             { d: "M4,52 C8,52 10,52 12,50 C14,47 16,47 18,50 C20,52 22,52 24,52 L26,52 L27,50 L28,18 L29,58 L30,52 L34,52 C36,52 38,52 42,50 C46,48 48,48 52,50 C54,52 56,52 60,52", color:"#CC0000", w:1.5 },
             // VT: brede bizarre complexen snel, geen P
-            { d: "M60,52 L62,52 L64,46 L66,14 L68,62 L70,55 L72,50 L74,55 L76,52 L78,46 L80,14 L82,62 L84,55 L86,50 L88,55 L90,52 L92,46 L94,14 L96,62 L98,55 L100,50 L102,55 L104,52 L106,46 L108,14 L110,62 L112,55 L114,50 L116,55 L118,52 L120,46 L122,14 L124,62 L126,55 L128,50 L130,55 L132,52 L134,46 L136,14 L138,62 L140,55 L142,50 L144,55 L146,52 L148,46 L150,14 L152,62 L154,55 L156,50 L158,55 L160,52 L162,46 L164,14 L166,62 L168,55 L170,50 L172,55 L174,52 L176,46 L178,14 L180,62 L182,55 L184,50 L186,55 L188,52 L190,46 L192,14 L194,62 L196,55 L198,50 L200,55 L202,52 L204,46 L206,14 L208,62 L210,55 L212,50 L214,55 L216,52 L218,46 L220,14 L222,62 L224,55 L226,50 L228,55 L230,52 L316,52", color:"#FF453A", w:2 },
+            { d: "M60,52 L62,52 L64,46 L66,14 L68,62 L70,55 L72,50 L74,55 L76,52 L78,46 L80,14 L82,62 L84,55 L86,50 L88,55 L90,52 L92,46 L94,14 L96,62 L98,55 L100,50 L102,55 L104,52 L106,46 L108,14 L110,62 L112,55 L114,50 L116,55 L118,52 L120,46 L122,14 L124,62 L126,55 L128,50 L130,55 L132,52 L134,46 L136,14 L138,62 L140,55 L142,50 L144,55 L146,52 L148,46 L150,14 L152,62 L154,55 L156,50 L158,55 L160,52 L162,46 L164,14 L166,62 L168,55 L170,50 L172,55 L174,52 L176,46 L178,14 L180,62 L182,55 L184,50 L186,55 L188,52 L190,46 L192,14 L194,62 L196,55 L198,50 L200,55 L202,52 L204,46 L206,14 L208,62 L210,55 L212,50 L214,55 L216,52 L218,46 L220,14 L222,62 L224,55 L226,50 L228,55 L230,52 L316,52", color:"#E74C3C", w:2 },
           ],
           labels: [
-            { x:4, y:12, t:"VT — breed QRS >120ms, snel, AV-dissociatie", color:"#FF453A", size:7, bold:true },
-            { x:56, y:70, t:"VT start →", color:"#FF453A", size:8 },
+            { x:4, y:12, t:"VT — breed QRS >120ms, snel, AV-dissociatie", color:"#E74C3C", size:7, bold:true },
+            { x:56, y:70, t:"VT start →", color:"#E74C3C", size:8 },
           ]
         },
         items: [
@@ -6802,22 +7161,22 @@ function ZakkaartApp() {
         ]
       },
       {
-        title: "Pathologische Q-golf", color: "#8E8E93",
+        title: "Pathologische Q-golf", color: "#7F8C8D",
         svg: {
           viewBox: "0 0 320 80",
           paths: [
             // Normaal: kleine q
-            { d: "M10,52 L14,52 C16,52 18,52 20,50 C22,47 24,47 26,50 C28,52 30,52 32,52 L33,50 L34,48 L35,14 L36,58 L37,52 L42,52 C44,52 46,52 50,50 C54,48 56,48 60,50 C62,52 64,52 70,52", color:"#30D158", w:1.5 },
+            { d: "M10,52 L14,52 C16,52 18,52 20,50 C22,47 24,47 26,50 C28,52 30,52 32,52 L33,50 L34,48 L35,14 L36,58 L37,52 L42,52 C44,52 46,52 50,50 C54,48 56,48 60,50 C62,52 64,52 70,52", color:"#2ECC71", w:1.5 },
             // Pathologische Q: diep, breed, dan kleine R
-            { d: "M160,52 L164,52 C166,52 168,52 170,50 C172,47 174,47 176,50 C178,52 180,52 182,52 L183,52 L184,62 L185,68 L188,52 L189,30 L190,56 L191,52 L196,52 C200,52 202,52 206,50 C210,48 212,48 216,50 C218,52 220,52 226,52 L316,52", color:"#FF453A", w:1.8 },
+            { d: "M160,52 L164,52 C166,52 168,52 170,50 C172,47 174,47 176,50 C178,52 180,52 182,52 L183,52 L184,62 L185,68 L188,52 L189,30 L190,56 L191,52 L196,52 C200,52 202,52 206,50 C210,48 212,48 216,50 C218,52 220,52 226,52 L316,52", color:"#E74C3C", w:1.8 },
             // Annotatielijnen Q
-            { d: "M184,52 L184,78", color:"#FF453A", w:0.8, strokeDasharray:"2,2" },
-            { d: "M188,52 L188,78", color:"#FF453A", w:0.8, strokeDasharray:"2,2" },
+            { d: "M184,52 L184,78", color:"#E74C3C", w:0.8, strokeDasharray:"2,2" },
+            { d: "M188,52 L188,78", color:"#E74C3C", w:0.8, strokeDasharray:"2,2" },
           ],
           labels: [
-            { x:8, y:12, t:"Normaal: kleine q", color:"#30D158", size:8, bold:true },
-            { x:140, y:12, t:"Pathologisch: Q breed + diep", color:"#FF453A", size:8, bold:true },
-            { x:175, y:76, t:">0,04s + >¼R", color:"#FF453A", size:7 },
+            { x:8, y:12, t:"Normaal: kleine q", color:"#2ECC71", size:8, bold:true },
+            { x:140, y:12, t:"Pathologisch: Q breed + diep", color:"#E74C3C", size:8, bold:true },
+            { x:175, y:76, t:">0,04s + >¼R", color:"#E74C3C", size:7 },
           ]
         },
         items: [
@@ -6828,26 +7187,26 @@ function ZakkaartApp() {
         ]
       },
       {
-        title: "Infarctlocalisatie", color: "#FF453A",
+        title: "Infarctlocalisatie", color: "#E74C3C",
         svg: {
           viewBox: "0 0 320 130",
           paths: [
             // === Voorwandinfarct V1-V4: ST-elevatie ===
-            { d: "M10,48 L14,48 C16,48 18,48 20,46 C22,43 24,43 26,46 C28,48 30,48 32,48 L33,46 L34,44 L35,18 L36,52 L37,55 L38,52 L42,48 L44,38 L50,30 L56,35 L60,40 L64,45 L68,48", color:"#FF453A", w:1.8 },
+            { d: "M10,48 L14,48 C16,48 18,48 20,46 C22,43 24,43 26,46 C28,48 30,48 32,48 L33,46 L34,44 L35,18 L36,52 L37,55 L38,52 L42,48 L44,38 L50,30 L56,35 L60,40 L64,45 L68,48", color:"#E74C3C", w:1.8 },
             // Reciproke ST-depressie (aVF/III bij voorwand)
-            { d: "M10,98 L14,98 C16,98 18,98 20,96 C22,93 24,93 26,96 C28,98 30,98 32,98 L33,96 L34,94 L35,72 L36,100 L37,102 L38,100 L42,103 L44,108 L50,112 L56,110 L60,107 L64,103 L68,98", color:"#0A84FF", w:1.8 },
+            { d: "M10,98 L14,98 C16,98 18,98 20,96 C22,93 24,93 26,96 C28,98 30,98 32,98 L33,96 L34,94 L35,72 L36,100 L37,102 L38,100 L42,103 L44,108 L50,112 L56,110 L60,107 L64,103 L68,98", color:"#3498DB", w:1.8 },
             // === Onderwandinfarct II/III/aVF: ST-elevatie ===
-            { d: "M170,98 L174,98 C176,98 178,98 180,96 C182,93 184,93 186,96 C188,98 190,98 192,98 L193,96 L194,94 L195,68 L196,102 L197,105 L198,102 L202,98 L204,90 L210,82 L216,86 L220,90 L224,95 L228,98", color:"#FF453A", w:1.8 },
+            { d: "M170,98 L174,98 C176,98 178,98 180,96 C182,93 184,93 186,96 C188,98 190,98 192,98 L193,96 L194,94 L195,68 L196,102 L197,105 L198,102 L202,98 L204,90 L210,82 L216,86 L220,90 L224,95 L228,98", color:"#E74C3C", w:1.8 },
             // Reciproke depressie (I/aVL bij onderwand)
-            { d: "M170,48 L174,48 C176,48 178,48 180,46 C182,43 184,43 186,46 C188,48 190,48 192,48 L193,46 L194,44 L195,18 L196,52 L197,55 L198,52 L202,57 L204,62 L210,66 L216,64 L220,61 L224,56 L228,48", color:"#0A84FF", w:1.8 },
+            { d: "M170,48 L174,48 C176,48 178,48 180,46 C182,43 184,43 186,46 C188,48 190,48 192,48 L193,46 L194,44 L195,18 L196,52 L197,55 L198,52 L202,57 L204,62 L210,66 L216,64 L220,61 L224,56 L228,48", color:"#3498DB", w:1.8 },
           ],
           labels: [
-            { x:4, y:10, t:"Voorwand (V1–V4)", color:"#FF453A", size:8, bold:true },
-            { x:4, y:78, t:"Reciproke depressie (aVF)", color:"#0A84FF", size:7 },
-            { x:4, y:120, t:"ST↑", color:"#FF453A", size:7 },
-            { x:162, y:38, t:"Onderwand (II/III/aVF)", color:"#FF453A", size:8, bold:true },
-            { x:162, y:88, t:"ST↑", color:"#FF453A", size:7 },
-            { x:162, y:22, t:"Reciproke (I/aVL)", color:"#0A84FF", size:7 },
+            { x:4, y:10, t:"Voorwand (V1–V4)", color:"#E74C3C", size:8, bold:true },
+            { x:4, y:78, t:"Reciproke depressie (aVF)", color:"#3498DB", size:7 },
+            { x:4, y:120, t:"ST↑", color:"#E74C3C", size:7 },
+            { x:162, y:38, t:"Onderwand (II/III/aVF)", color:"#E74C3C", size:8, bold:true },
+            { x:162, y:88, t:"ST↑", color:"#E74C3C", size:7 },
+            { x:162, y:22, t:"Reciproke (I/aVL)", color:"#3498DB", size:7 },
           ]
         },
         items: [
@@ -6860,7 +7219,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        title: "Kleurschema infarctlocalisatie", color: "#FF453A",
+        title: "Kleurschema infarctlocalisatie", color: "#E74C3C",
         svg: {
           viewBox: "0 0 320 90",
           paths: [],
@@ -6879,18 +7238,18 @@ function ZakkaartApp() {
             { x:250, y:36, t:"V6", color:"#fff", size:9, bold:true },
           ],
           rects: [
-            { x:4, y:4, w:72, h:20, fill:"#0A84FF", label:"Lateraal" },
-            { x:4, y:24, w:72, h:20, fill:"#FF453A", label:"Inferior" },
-            { x:4, y:44, w:72, h:20, fill:"#FF453A", label:"Inferior" },
-            { x:4, y:64, w:72, h:20, fill:"#8E8E93", label:"Hoofdstam" },
-            { x:84, y:4, w:72, h:20, fill:"#0A84FF", label:"Lateraal" },
-            { x:84, y:24, w:72, h:20, fill:"#FF453A", label:"Inferior" },
-            { x:164, y:4, w:72, h:20, fill:"#FFD60A", label:"Septaal" },
-            { x:164, y:24, w:72, h:20, fill:"#FFD60A", label:"Septaal" },
-            { x:164, y:44, w:72, h:20, fill:"#FF9F0A", label:"Anterior" },
-            { x:164, y:64, w:72, h:20, fill:"#FF9F0A", label:"Anterior" },
-            { x:244, y:4, w:72, h:20, fill:"#0A84FF", label:"Lateraal" },
-            { x:244, y:24, w:72, h:20, fill:"#0A84FF", label:"Lateraal" },
+            { x:4, y:4, w:72, h:20, fill:"#2980B9", label:"Lateraal" },
+            { x:4, y:24, w:72, h:20, fill:"#C0392B", label:"Inferior" },
+            { x:4, y:44, w:72, h:20, fill:"#C0392B", label:"Inferior" },
+            { x:4, y:64, w:72, h:20, fill:"#2C3E50", label:"Hoofdstam" },
+            { x:84, y:4, w:72, h:20, fill:"#2980B9", label:"Lateraal" },
+            { x:84, y:24, w:72, h:20, fill:"#C0392B", label:"Inferior" },
+            { x:164, y:4, w:72, h:20, fill:"#F39C12", label:"Septaal" },
+            { x:164, y:24, w:72, h:20, fill:"#F39C12", label:"Septaal" },
+            { x:164, y:44, w:72, h:20, fill:"#E67E22", label:"Anterior" },
+            { x:164, y:64, w:72, h:20, fill:"#E67E22", label:"Anterior" },
+            { x:244, y:4, w:72, h:20, fill:"#2980B9", label:"Lateraal" },
+            { x:244, y:24, w:72, h:20, fill:"#2980B9", label:"Lateraal" },
           ]
         },
         items: [
@@ -6908,7 +7267,7 @@ function ZakkaartApp() {
     ];
     const ECG_STAPPEN = [
       {
-        nr: "Stap 1", title: "Wat is het ritme?", color: "#0A84FF",
+        nr: "Stap 1", title: "Wat is het ritme?", color: "#3498DB",
         items: [
           { label: "Sinusritme", value: "60–100/min, iedere P gevolgd door QRS" },
           { label: "Sinustachycardie", value: ">100/min. Oorzaak: koorts, pijn, stress" },
@@ -6925,7 +7284,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        nr: "Stap 2", title: "Kamerfrequentie", color: "#30D158",
+        nr: "Stap 2", title: "Kamerfrequentie", color: "#2ECC71",
         items: [
           { label: "Methode hokjes", value: "300 / aantal grote hokjes tussen 2 QRS-complexen" },
           { label: "1 hokje", value: "300/min" },
@@ -6938,7 +7297,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        nr: "Stap 3", title: "Geleidingstijden (PQ, QRS, QT)", color: "#BF5AF2",
+        nr: "Stap 3", title: "Geleidingstijden (PQ, QRS, QT)", color: "#9B59B6",
         items: [
           { label: "Normaal PQ", value: "<220 ms (5½ kleine hokjes)" },
           { label: "Normaal QRS", value: "<120 ms (3 kleine hokjes)" },
@@ -6953,7 +7312,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        nr: "Stap 4", title: "Hartas", color: "#FF9F0A",
+        nr: "Stap 4", title: "Hartas", color: "#E67E22",
         items: [
           { label: "Normaal", value: "−30° tot +90°" },
           { label: "Normale hartas", value: "QRS positief in I en aVF" },
@@ -6963,7 +7322,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        nr: "Stap 5", title: "P-top morfologie", color: "#63E6E2",
+        nr: "Stap 5", title: "P-top morfologie", color: "#1ABC9C",
         items: [
           { label: "Normaal", value: "Positief in I en II, bifasisch in V1, elke slag gelijk" },
           { label: "Linker atriumdilatatie", value: "Terminaal negatief deel in V1 > 1 mm² → bijv. mitralisinsufficiëntie" },
@@ -6972,7 +7331,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        nr: "Stap 6", title: "QRS morfologie", color: "#FF453A",
+        nr: "Stap 6", title: "QRS morfologie", color: "#E74C3C",
         items: [
           { label: "Pathologische Q-golf", value: "Oud infarct (zie verder voor definitie)" },
           { label: "LVH", value: "Sokolow: S in V1 + R in V5/V6 > 35 mm | Cornell man > 28 mm, vrouw > 20 mm" },
@@ -6982,7 +7341,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        nr: "Stap 7", title: "ST-morfologie", color: "#FF453A",
+        nr: "Stap 7", title: "ST-morfologie", color: "#E74C3C",
         items: [
           { label: "ST-elevatie", value: "Overweeg ischemie, pericarditis, LVH, vroege repolarisatie" },
           { label: "ST-depressie", value: "Reciprook bij ischemie, strainpatroon bij LVH, digoxine" },
@@ -6991,7 +7350,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        nr: "Stap +1", title: "Vergelijking met oud ECG", color: "#8E8E93",
+        nr: "Stap +1", title: "Vergelijking met oud ECG", color: "#7F8C8D",
         items: [
           { label: "Nieuw LBTB?", value: "Asdraai? Nieuwe pathologische Q of pre-existent?" },
           { label: "Afname hoogte R-top?", value: "Mogelijk nieuw infarct" },
@@ -6999,14 +7358,14 @@ function ZakkaartApp() {
         ]
       },
       {
-        nr: "Stap +2", title: "Trek een conclusie (1 zin)", color: "#30D158",
+        nr: "Stap +2", title: "Trek een conclusie (1 zin)", color: "#2ECC71",
         items: [
           { label: "Voorbeeld", value: "Sinustachycardie met ST-elevatie over de voorwand en een trifasiculair blok — passend bij acuut voorwandinfarct" },
           { label: "Bevat altijd", value: "Ritme + frequentie + as + geleidingsafwijkingen + ischemietekens" },
         ]
       },
       {
-        nr: "Ischemie", title: "ST-elevatie: localisatie", color: "#FF453A",
+        nr: "Ischemie", title: "ST-elevatie: localisatie", color: "#E74C3C",
         items: [
           { label: "Voorwand", value: "V1–V4, I, aVL → LAD. Reciprook: II, III, aVF" },
           { label: "Onderwand", value: "II, III, aVF → 80% RCA, 20% RCX. Reciprook: I, aVL" },
@@ -7019,7 +7378,7 @@ function ZakkaartApp() {
         ]
       },
       {
-        nr: "Diversen", title: "Aandachtspunten", color: "#8E8E93",
+        nr: "Diversen", title: "Aandachtspunten", color: "#7F8C8D",
         items: [
           { label: "VES", value: "QRS > 120 ms. Bij 50% van gezonde mannen. Hoger risico bij cardiopathie" },
           { label: "BES", value: "Eerder dan verwachte P-top; smal QRS" },
@@ -7037,9 +7396,9 @@ function ZakkaartApp() {
     return (
       <div>
         {/* Tab-knoppen */}
-        <div className="zk-seg" role="group" aria-label="Weergave ECG" style={{ marginBottom: "14px" }}>
-          <button type="button" className={ecgTab === "patronen" ? "is-on" : ""} aria-pressed={ecgTab === "patronen"} onClick={() => setEcgTab("patronen")}>Patronen</button>
-          <button type="button" className={ecgTab === "stappenplan" ? "is-on" : ""} aria-pressed={ecgTab === "stappenplan"} onClick={() => setEcgTab("stappenplan")}>7+2 Stappenplan</button>
+        <div style={{ display: "flex", gap: "6px", marginBottom: "14px", padding: "0 2px" }}>
+          <button style={tabStyle("patronen")} onClick={() => setEcgTab("patronen")}>📊 Patronen</button>
+          <button style={tabStyle("stappenplan")} onClick={() => setEcgTab("stappenplan")}>📋 7+2 Stappenplan</button>
         </div>
 
         {ecgTab === "patronen" && ECG_PATRONEN_SECTIONS.map((sectie, i) => (
@@ -7091,12 +7450,12 @@ function ZakkaartApp() {
   };
 
   const renderCardio = () => {
-    const KLEUR = "#FF453A";
+    const KLEUR = "#C0392B";
     const sub = (t) => (
-      <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: KLEUR, fontWeight: 700, margin: "14px 0 8px" }}>{t}</div>
+      <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1.2px", color: KLEUR, fontWeight: 700, margin: "14px 0 8px" }}>{t}</div>
     );
     const li = (items, kleur = KLEUR) => (
-      <ul style={{ margin: "0 0 4px", paddingLeft: "18px", fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+      <ul style={{ margin: "0 0 4px", paddingLeft: "18px", fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
         {items.map((x, i) => <li key={i} dangerouslySetInnerHTML={{ __html: x }} />)}
       </ul>
     );
@@ -7105,7 +7464,7 @@ function ZakkaartApp() {
         background: `${kleur}12`, border: `1px solid ${kleur}40`, borderLeft: `4px solid ${kleur}`,
         borderRadius: "10px", padding: "12px", marginBottom: "10px",
       }}>
-        <div style={{ fontWeight: 700, color: kleur, fontSize: "15px", marginBottom: "8px" }}>{titel}</div>
+        <div style={{ fontWeight: 700, color: kleur, fontSize: "14px", marginBottom: "8px" }}>{titel}</div>
         {body}
       </div>
     );
@@ -7156,9 +7515,9 @@ function ZakkaartApp() {
       { t: "E-CPR / ECMO (spoed)", stuk: "Circulatiestilstand — hart en longen vallen uit.", stappen: ["Op de shockroom of IC een ECMO plaatsen (canules in de grote vaten)", "ECMO neemt circulatie en oxygenatie tijdelijk over", "Volg het eigen spoed-/ECMO-protocol"] },
     ];
     const ECC_FASES = [
-      { f: "Pre-bypass", kleur: "#FF9F0A", items: ["Heparine 300 IE/kg gegeven, na 3 min <strong>ACT > 350 s canuleren</strong>, <strong>> 400 s ECC starten</strong>", "Canulatie gecontroleerd", "TEE freeze", "Urine af, stop extra volume"] },
-      { f: "Aan de bypass", kleur: "#0A84FF", items: ["Inspectie hoofd / nek / pupillen", "Beademing halveren bij volle flow", "Bij aortaklem: beademing stop, 5 cmH₂O PEEP, FiO₂ 21%"] },
-      { f: "Van de bypass af", kleur: "#30D158", items: ["Lucht verwijderen (80% O₂, Trendelenburg)", "Kerntemperatuur > 36 °C", "Ritme / pacing op orde", "Ca²⁺ en K⁺ normaal", "Vulling op peil, Hb streef ± 6,0 mmol/l", "Protamine standby, TXA loopt"] },
+      { f: "Pre-bypass", kleur: "#E67E22", items: ["Heparine 300 IE/kg gegeven, na 3 min <strong>ACT > 350 s canuleren</strong>, <strong>> 400 s ECC starten</strong>", "Canulatie gecontroleerd", "TEE freeze", "Urine af, stop extra volume"] },
+      { f: "Aan de bypass", kleur: "#3498DB", items: ["Inspectie hoofd / nek / pupillen", "Beademing halveren bij volle flow", "Bij aortaklem: beademing stop, 5 cmH₂O PEEP, FiO₂ 21%"] },
+      { f: "Van de bypass af", kleur: "#2ECC71", items: ["Lucht verwijderen (80% O₂, Trendelenburg)", "Kerntemperatuur > 36 °C", "Ritme / pacing op orde", "Ca²⁺ en K⁺ normaal", "Vulling op peil, Hb streef ± 6,0 mmol/l", "Protamine standby, TXA loopt"] },
     ];
     const HEPARINE = [
       { m: "Heparine (ECC)", w: "300 IE/kg vóór canulatie; na 3 min ACT bepalen — <strong>> 350 s canuleren, > 400 s ECC starten</strong>" },
@@ -7197,9 +7556,9 @@ function ZakkaartApp() {
     ];
 
     const medRow = (m, c) => (
-      <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "0.5px solid rgba(84,84,88,0.65)" }}>
-        <span style={{ fontWeight: 600, color: "#fff", fontSize: "14px" }}>{m}</span>
-        <span style={{ fontFamily: "inherit", color: KLEUR, fontSize: "13px", textAlign: "right" }}>{c}</span>
+      <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+        <span style={{ fontWeight: 600, color: "#fff", fontSize: "13px" }}>{m}</span>
+        <span style={{ fontFamily: "'JetBrains Mono', monospace", color: KLEUR, fontSize: "12px", textAlign: "right" }}>{c}</span>
       </div>
     );
 
@@ -7234,97 +7593,97 @@ function ZakkaartApp() {
           {KLAARZET_OVERLEG.map((x, i) => <React.Fragment key={i}>{medRow(x.m, x.c)}</React.Fragment>)}
         </Collapse>
 
-        <Collapse title="Stappen van de operatie" color="#FF9F0A" icon={Icons.clipboard}>
+        <Collapse title="Stappen van de operatie" color="#E67E22" icon={Icons.clipboard}>
           {STAPPEN.map((s, i) => (
             <div key={i} style={{
-              background: "#E67E2212", border: "1px solid #E67E2240", borderLeft: "4px solid #FF9F0A",
+              background: "#E67E2212", border: "1px solid #E67E2240", borderLeft: "4px solid #E67E22",
               borderRadius: "10px", padding: "12px", marginBottom: "10px",
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-                <div style={{ background: "#FF9F0A", color: "#fff", width: "24px", height: "24px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "13px", flexShrink: 0 }}>{i + 1}</div>
-                <div style={{ fontWeight: 700, color: "#FF9F0A", fontSize: "15px" }}>{s.t}</div>
+                <div style={{ background: "#E67E22", color: "#fff", width: "24px", height: "24px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "12px", flexShrink: 0 }}>{i + 1}</div>
+                <div style={{ fontWeight: 700, color: "#E67E22", fontSize: "14px" }}>{s.t}</div>
               </div>
-              <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }}>{s.d}</div>
+              <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6 }}>{s.d}</div>
             </div>
           ))}
         </Collapse>
 
-        <Collapse title="Cardio-ingrepen" color="#FF453A" icon={Icons.heart}>
+        <Collapse title="Cardio-ingrepen" color="#C0392B" icon={Icons.heart}>
           {INGREPEN.map((ing, i) => (
             <div key={i} style={{
               background: `${KLEUR}10`, border: `1px solid ${KLEUR}35`, borderLeft: `4px solid ${KLEUR}`,
               borderRadius: "10px", padding: "12px", marginBottom: "12px",
             }}>
-              <div style={{ fontWeight: 700, color: KLEUR, fontSize: "15px", marginBottom: "8px" }}>{ing.t}</div>
-              <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#FF453A", fontWeight: 700, marginBottom: "3px" }}>Aandoening</div>
-              <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6, marginBottom: "10px" }}>{ing.stuk}</div>
-              <div style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.3px", color: "#30D158", fontWeight: 700, marginBottom: "3px" }}>Ingreep</div>
-              <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.7 }}>
+              <div style={{ fontWeight: 700, color: KLEUR, fontSize: "14px", marginBottom: "8px" }}>{ing.t}</div>
+              <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1px", color: "#E74C3C", fontWeight: 700, marginBottom: "3px" }}>Aandoening</div>
+              <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6, marginBottom: "10px" }}>{ing.stuk}</div>
+              <div style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "1px", color: "#2ECC71", fontWeight: 700, marginBottom: "3px" }}>Ingreep</div>
+              <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "#ccc", lineHeight: 1.7 }}>
                 {ing.stappen.map((s, j) => <li key={j}>{s}</li>)}
               </ul>
             </div>
           ))}
         </Collapse>
 
-        <Collapse title="ECC-checklist (aan/van de pomp)" color="#0A84FF" icon={Icons.clipboard}>
+        <Collapse title="ECC-checklist (aan/van de pomp)" color="#3498DB" icon={Icons.clipboard}>
           {ECC_FASES.map((f, i) => kader(f.kleur, f.f, li(f.items, f.kleur)))}
         </Collapse>
 
-        <Collapse title="Heparine · ACT · protamine · TXA" color="#BF5AF2" icon={Icons.pill}>
+        <Collapse title="Heparine · ACT · protamine · TXA" color="#9B59B6" icon={Icons.pill}>
           {HEPARINE.map((x, i) => (
-            <div key={i} style={{ padding: "10px 0", borderBottom: "0.5px solid rgba(84,84,88,0.65)" }}>
-              <div style={{ fontWeight: 700, color: "#fff", fontSize: "14px", marginBottom: "3px" }}>{x.m}</div>
-              <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.5 }} dangerouslySetInnerHTML={{ __html: x.w }} />
+            <div key={i} style={{ padding: "10px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ fontWeight: 700, color: "#fff", fontSize: "13px", marginBottom: "3px" }}>{x.m}</div>
+              <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.5 }} dangerouslySetInnerHTML={{ __html: x.w }} />
             </div>
           ))}
         </Collapse>
 
-        <Collapse title="Inotropica & vasopressoren — bereiding" color="#FF9F0A" icon={Icons.pill}>
-          <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", fontStyle: "italic", marginBottom: "10px" }}>
+        <Collapse title="Inotropica & vasopressoren — bereiding" color="#E67E22" icon={Icons.pill}>
+          <div style={{ fontSize: "11px", color: "#888", fontStyle: "italic", marginBottom: "10px" }}>
             Standaard spuitenpomp-bereidingen CAPU OK (50 ml). Verifieer met protocol 'Inotropica en Medicatie CAPU OK'.
           </div>
           {INOTROPICA.map((x, i) => (
             <div key={i} style={{
-              background: "#E67E2210", border: "1px solid #E67E2235", borderLeft: "4px solid #FF9F0A",
+              background: "#E67E2210", border: "1px solid #E67E2235", borderLeft: "4px solid #E67E22",
               borderRadius: "10px", padding: "12px", marginBottom: "10px",
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px", marginBottom: "4px" }}>
-                <span style={{ fontWeight: 700, color: "#FF9F0A", fontSize: "15px" }}>{x.m}</span>
-                <span style={{ fontFamily: "inherit", color: "#fff", fontSize: "14px", whiteSpace: "nowrap" }}>{x.c}</span>
+                <span style={{ fontWeight: 700, color: "#E67E22", fontSize: "14px" }}>{x.m}</span>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#fff", fontSize: "13px", whiteSpace: "nowrap" }}>{x.c}</span>
               </div>
-              <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.5, marginBottom: "4px" }}>{x.b}</div>
-              <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.8)", lineHeight: 1.5, fontStyle: "italic" }}>{x.w}</div>
+              <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.5, marginBottom: "4px" }}>{x.b}</div>
+              <div style={{ fontSize: "12px", color: "#ccc", lineHeight: 1.5, fontStyle: "italic" }}>{x.w}</div>
             </div>
           ))}
         </Collapse>
 
-        <Collapse title="Klepafwijkingen — hemodynamische doelen" color="#40C8E0" icon={Icons.heart}>
-          <div style={{ fontSize: "12px", color: "rgba(235,235,245,0.6)", fontStyle: "italic", marginBottom: "10px" }}>
+        <Collapse title="Klepafwijkingen — hemodynamische doelen" color="#16A085" icon={Icons.heart}>
+          <div style={{ fontSize: "11px", color: "#888", fontStyle: "italic", marginBottom: "10px" }}>
             Algemene leerregels — patiëntspecifiek beleid volgt de anesthesioloog.
           </div>
-          {KLEPPEN.map((x, i) => kader("#40C8E0", x.k, (
-            <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: x.doel }} />
+          {KLEPPEN.map((x, i) => kader("#16A085", x.k, (
+            <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: x.doel }} />
           )))}
         </Collapse>
 
-        <Collapse title="Afkortingen cardio" color="#0A84FF" icon={Icons.book}>
+        <Collapse title="Afkortingen cardio" color="#2980B9" icon={Icons.book}>
           {AFKORTINGEN.map((x, i) => (
-            <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "7px 0", borderBottom: "0.5px solid rgba(84,84,88,0.65)" }}>
-              <span style={{ fontFamily: "inherit", color: "#0A84FF", fontSize: "14px", fontWeight: 700, flexShrink: 0 }}>{x[0]}</span>
-              <span style={{ color: "rgba(235,235,245,0.8)", fontSize: "13px", textAlign: "right" }}>{x[1]}</span>
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "7px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#2980B9", fontSize: "13px", fontWeight: 700, flexShrink: 0 }}>{x[0]}</span>
+              <span style={{ color: "#ccc", fontSize: "12px", textAlign: "right" }}>{x[1]}</span>
             </div>
           ))}
         </Collapse>
 
-        <Collapse title="Spoed — verwijzing" color="#FF453A" icon={Icons.alert}>
-          <div style={{ fontSize: "14px", color: "rgba(235,235,245,0.8)", lineHeight: 1.6, marginBottom: "12px" }}>
-            Bij een acute situatie: volg de <strong style={{ color: "#FF453A" }}>fysieke spoedbundel cardiochirurgie</strong> op de OK (of via QR-code). Deze app vervangt de bundel niet — bij calamiteit altijd de bundel + zorgteam erbij.
+        <Collapse title="⚠ Spoed — verwijzing" color="#E74C3C" icon={Icons.alert}>
+          <div style={{ fontSize: "13px", color: "#ccc", lineHeight: 1.6, marginBottom: "12px" }}>
+            Bij een acute situatie: volg de <strong style={{ color: "#E74C3C" }}>fysieke spoedbundel cardiochirurgie</strong> op de OK (of via QR-code). Deze app vervangt de bundel niet — bij calamiteit altijd de bundel + zorgteam erbij.
           </div>
           {sub("Hulpnummers")}
           {HULPNUMMERS.map((x, i) => (
-            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "0.5px solid rgba(84,84,88,0.65)" }}>
-              <span style={{ fontWeight: 600, color: "#fff", fontSize: "14px" }}>{x.r}</span>
-              <span style={{ fontFamily: "inherit", color: "#FF453A", fontSize: "14px" }}>{x.n}</span>
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+              <span style={{ fontWeight: 600, color: "#fff", fontSize: "13px" }}>{x.r}</span>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#E74C3C", fontSize: "13px" }}>{x.n}</span>
             </div>
           ))}
         </Collapse>
@@ -7502,52 +7861,123 @@ function ZakkaartApp() {
   useEffect(() => { setTabSearchQuery(""); }, [activeSection]);
 
   const tabSearchResults = useMemo(
-    () => (activeSection && activeSection !== SETTINGS_ID ? runSearch(tabSearchQuery, activeSection) : null),
+    () => (activeSection ? runSearch(tabSearchQuery, activeSection) : null),
     [tabSearchQuery, activeSection]
   );
 
-  // ---- Schil: navigatie, grote titel, tabbalk ----
-  const isSettings = activeSection === SETTINGS_ID;
+  // ---- Schil: kop met zoekbalk, startscherm, inhoud ----
   const activeSectionData = SECTIONS.find(s => s.id === activeSection);
-  const isTabRoot = TABS.some(tb => tb.id === activeSection);
-  const currentTab = isTabRoot ? activeSection : HOME;
-  const screenTitle = isSettings ? "Instellingen" : activeSectionData ? activeSectionData.label : APP_TITLE;
-  const showBack = activeSection !== HOME && !isTabRoot;
-  const goSection = id => { setCollapseTarget(null); setActiveSection(id); };
-  const onScroll = e => {
-    const solid = e.currentTarget.scrollTop > 4;
-    if (solid !== navSolidRef.current) { navSolidRef.current = solid; setNavSolid(solid); }
-  };
+  const showBack = APP !== "calc" && activeSection !== null;
+  const goSection = id => { setCollapseTarget(null); setSettingsOpen(false); setActiveSection(id); };
   useEffect(() => { window.__zkGo = id => goSection(id === undefined ? HOME : id); }, []);
+  // De wielen van de calculator blijven net onder de (meegroeiende) kop hangen
+  useEffect(() => {
+    const head = headRef.current, sc = scrollRef.current;
+    if (!head || !sc || !window.ResizeObserver) return;
+    const ro = new ResizeObserver(() => sc.style.setProperty("--zk-head-h", head.offsetHeight + "px"));
+    ro.observe(head);
+    return () => ro.disconnect();
+  }, []);
 
   const SearchField = (value, onChange, placeholder) => (
-    <div className="zk-search">
-      {Icons.search}
-      <input type="search" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder}
-        autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="search" />
+    <div style={{ position: "relative" }}>
+      <div style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "#586069", display: "flex" }}>{Icons.search}</div>
+      <input
+        type="search"
+        className="zk-search-input"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="search"
+        style={{
+          width: "100%",
+          padding: "10px 36px 10px 38px",
+          background: "rgba(255,255,255,0.06)",
+          border: "1px solid rgba(255,255,255,0.1)",
+          borderRadius: "10px",
+          color: "#fff",
+          fontSize: "14px",
+          outline: "none",
+          fontFamily: "inherit",
+          boxSizing: "border-box",
+        }}
+      />
       {value && (
-        <button type="button" className="zk-search-clear" aria-label="Zoekveld leegmaken" onClick={() => onChange("")}><span>✕</span></button>
+        <button type="button" aria-label="Zoekveld leegmaken" onClick={() => onChange("")} style={{
+          position: "absolute", right: "6px", top: "50%", transform: "translateY(-50%)", width: "30px", height: "30px",
+          background: "none", border: "none", color: "#888", cursor: "pointer", fontSize: "15px",
+        }}>✕</button>
       )}
     </div>
   );
   const ResultRow = (r, i, onPick) => (
-    <button key={i} type="button" className="zk-row" onClick={onPick}>
-      <span className="zk-grow">
-        {r.cat && <span className="zk-result-cat">{r.cat}</span>}
-        <span className="zk-result-text">{r.text}</span>
-        {r.sub && <span className="zk-result-sub">{r.sub}</span>}
+    <button
+      key={i}
+      type="button"
+      className="zk-result"
+      onClick={onPick}
+      style={{
+        display: "flex", alignItems: "center", gap: "10px", width: "100%", textAlign: "left", padding: "12px",
+        background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "10px",
+        marginBottom: "8px", cursor: "pointer", fontFamily: "inherit", color: "#fff",
+      }}
+    >
+      <span style={{ flex: 1, minWidth: 0 }}>
+        {r.cat && <span className="zk-result-cat" style={{ display: "block", fontSize: "10px", textTransform: "uppercase", letterSpacing: "1px", color: "#586069", marginBottom: "4px" }}>{r.cat}</span>}
+        <span className="zk-result-text" style={{ display: "block", fontSize: "14px", overflowWrap: "anywhere" }}>{r.text}</span>
+        {r.sub && <span className="zk-result-sub" style={{ display: "block", fontSize: "12px", color: "#8b949e", marginTop: "2px" }}>{r.sub}</span>}
       </span>
-      {r.num && <span className="zk-result-num">{r.num}</span>}
-      <ChevronRight />
+      {r.num && (
+        <span className="zk-result-num" style={{ flexShrink: 0, maxWidth: "48%", textAlign: "right", fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: "14px", overflowWrap: "anywhere" }}>{r.num}</span>
+      )}
     </button>
   );
+  const pickSearchResult = r => {
+    if (r.personData) {
+      skipPersonResetRef.current = true;
+      setSelectedPerson(r.personData);
+      setActiveSection("team");
+    } else {
+      if (r.loc) setLocatie(r.loc);
+      setActiveSection(r.section);
+    }
+    setCollapseTarget(r.collapse ? { title: r.collapse, nonce: Date.now() } : null);
+    setSearchQuery("");
+  };
+  const pickTabResult = r => {
+    if (r.personData) {
+      skipPersonResetRef.current = true;
+      setSelectedPerson(r.personData);
+    } else if (r.loc) {
+      setLocatie(r.loc);
+    }
+    setCollapseTarget(r.collapse ? { title: r.collapse, nonce: Date.now() } : null);
+    setTabSearchQuery("");
+  };
   const SPOEDBUNDELS = [
-    { label: "Spoedbundel volwassenen", url: "https://webshare.zenya.work/DocumentResource/f06ea341-cf2d-4145-ab3c-f7b07b783b05/Document.pdf?webshareid=wh1w34sv1f896hpw&showinlinepdf=1&fullscreen=1" },
+    { label: "Spoedbundel volw.", url: "https://webshare.zenya.work/DocumentResource/f06ea341-cf2d-4145-ab3c-f7b07b783b05/Document.pdf?webshareid=wh1w34sv1f896hpw&showinlinepdf=1&fullscreen=1" },
     { label: "Spoedbundel kind", url: "https://webshare.zenya.work/DocumentResource/c6da3fb2-d12a-4760-ba21-e457bb2d7d7f/Document.pdf?webshareid=wh1w34sv1f896hpw&showinlinepdf=1&fullscreen=1" },
   ];
+  const CALC_TABS = [
+    { id: "calculator", label: t("Calculator", "Calculator"), icon: Icons.calc, color: "#2ECC71" },
+    { id: "medicatie", label: t("Medicatie", "Medication"), icon: Icons.pill, color: "#E67E22" },
+  ];
+  const zoom = zoomMap[settings.fontSize] || 1;
 
   return (
-    <div className="zk-app">
+    <div className="zk-app" ref={scrollRef} style={{
+      height: "100%",
+      overflowY: "auto",
+      overflowX: "hidden",
+      WebkitOverflowScrolling: "touch",
+      background: "#0D1117",
+      color: "#fff",
+      fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+      maxWidth: "480px",
+      margin: "0 auto",
+      position: "relative",
+    }}>
       {/* Buis modal — top level zodat position:fixed altijd werkt */}
       {selectedBuis && (() => {
         const b = selectedBuis;
@@ -7568,7 +7998,7 @@ function ZakkaartApp() {
               <div style={{ display: "flex", justifyContent: "center", marginBottom: "16px" }}>
                 {isSet ? (
                   <svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg" style={{ width: 200 }}>
-                    {["#7D3C98","#82E0AA","#FFD60A","#FF453A"].map((k, i) => (
+                    {["#7D3C98","#82E0AA","#F1C40F","#C0392B"].map((k, i) => (
                       <g key={i} transform={`translate(${18 + i * 34}, 0)`}>
                         <rect x="4" y="18" width="22" height="72" rx="3" fill="#f0f0f0" stroke="#ccc" strokeWidth="1"/>
                         <rect x="4" y="18" width="22" height="16" rx="3" fill={k}/>
@@ -7598,7 +8028,7 @@ function ZakkaartApp() {
                     {/* Glans dop */}
                     <rect x="26" y="25" width="18" height="14" rx="3" fill="white" opacity="0.3"/>
                     {/* Rode streep */}
-                    {hasStripe && <rect x="22" y="72" width="56" height="5" fill="#FF453A" opacity="0.9"/>}
+                    {hasStripe && <rect x="22" y="72" width="56" height="5" fill="#E74C3C" opacity="0.9"/>}
                     {/* Etiket */}
                     <rect x="26" y="56" width="48" height="74" rx="2" fill="white" opacity="0.75" stroke="#ddd" strokeWidth="0.5"/>
                     {/* Streepjescode */}
@@ -7614,178 +8044,249 @@ function ZakkaartApp() {
                   </svg>
                 )}
               </div>
-              <div style={{ display: "inline-block", background: b.dopKleur, color: b.dopTekst, fontWeight: 700, fontSize: "14px", padding: "4px 14px", borderRadius: "20px", marginBottom: "10px" }}>{b.code}</div>
-              <div style={{ fontWeight: 700, color: "#fff", fontSize: "16px", marginBottom: "6px" }}>{b.kenmerk}</div>
-              <div style={{ fontSize: "14px", color: "#64D2FF", marginBottom: "10px", lineHeight: 1.5 }}>{b.doel}</div>
-              <div style={{ fontSize: "13px", color: "rgba(235,235,245,0.6)", lineHeight: 1.8 }}>
-                {b.anticoagulans !== "—" && <div>Anticoagulans: <span style={{ color: "rgba(235,235,245,0.8)" }}>{b.anticoagulans}</span></div>}
-                {b.volume !== "—" && <div>Volume: <span style={{ color: "rgba(235,235,245,0.8)" }}>{b.volume}</span></div>}
-                {b.bestelnr !== "—" && <div>Bestelnr: <span style={{ fontFamily: "monospace", color: "rgba(235,235,245,0.8)" }}>#{b.bestelnr}</span></div>}
+              <div style={{ display: "inline-block", background: b.dopKleur, color: b.dopTekst, fontWeight: 700, fontSize: "13px", padding: "4px 14px", borderRadius: "20px", marginBottom: "10px" }}>{b.code}</div>
+              <div style={{ fontWeight: 700, color: "#fff", fontSize: "15px", marginBottom: "6px" }}>{b.kenmerk}</div>
+              <div style={{ fontSize: "13px", color: "#5DADE2", marginBottom: "10px", lineHeight: 1.5 }}>{b.doel}</div>
+              <div style={{ fontSize: "12px", color: "#888", lineHeight: 1.8 }}>
+                {b.anticoagulans !== "—" && <div>Anticoagulans: <span style={{ color: "#ccc" }}>{b.anticoagulans}</span></div>}
+                {b.volume !== "—" && <div>Volume: <span style={{ color: "#ccc" }}>{b.volume}</span></div>}
+                {b.bestelnr !== "—" && <div>Bestelnr: <span style={{ fontFamily: "monospace", color: "#ccc" }}>#{b.bestelnr}</span></div>}
               </div>
               {b.opmerking && (
-                <div style={{ marginTop: "10px", fontSize: "13px", color: "#FFD60A", background: "rgba(255,214,10,0.08)", padding: "8px", borderRadius: "8px", border: "1px solid rgba(255,214,10,0.2)", lineHeight: 1.5 }}>⚠ {b.opmerking}</div>
+                <div style={{ marginTop: "10px", fontSize: "12px", color: "#F39C12", background: "rgba(243,156,18,0.08)", padding: "8px", borderRadius: "8px", border: "1px solid rgba(243,156,18,0.2)", lineHeight: 1.5 }}>⚠ {b.opmerking}</div>
               )}
-              <button onClick={() => setSelectedBuis(null)} style={{ marginTop: "18px", background: "rgba(118,118,128,0.24)", border: "0.5px solid rgba(84,84,88,0.65)", borderRadius: "10px", padding: "10px 28px", color: "#fff", fontSize: "15px", cursor: "pointer", fontFamily: "inherit", width: "100%" }}>Sluiten</button>
+              <button onClick={() => setSelectedBuis(null)} style={{ marginTop: "18px", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", padding: "10px 28px", color: "#fff", fontSize: "14px", cursor: "pointer", fontFamily: "inherit", width: "100%" }}>Sluiten</button>
             </div>
           </div>
         );
       })()}
 
-      <div className="zk-scroll" ref={scrollRef} onScroll={onScroll}>
-        <div className={"zk-nav" + (navSolid ? " is-solid" : "") + (showBack ? " is-inline" : " is-root")}>
-          <div className="zk-nav-row">
-            <div>
-              {showBack && (
-                <button type="button" className="zk-back" onClick={() => goSection(HOME)}>
-                  <svg viewBox="0 0 12 20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 2L2 10l8 8" /></svg>
-                  {HOME === null ? "Start" : "Terug"}
-                </button>
-              )}
-            </div>
-            <div className="zk-nav-title" data-screen-title={showBack ? "" : undefined}>{screenTitle}</div>
-            <div className="zk-nav-right">
-              {activeSection === HOME && (
-                <button type="button" className="zk-nav-btn" aria-label="Instellingen" onClick={() => goSection(SETTINGS_ID)}>{Icons.gear}</button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div style={{ zoom: zoomMap[settings.fontSize] || 1 }}>
-          {/* Hoofdschermen: grote titel op de hoogte van de (verder lege) navigatiebalk.
-              Schermen met een terugknop: de titel staat al in de balk, dus geen tweede titel eronder. */}
-          <div className="zk-head" style={showBack ? undefined : { marginTop: `calc(-42px / ${zoomMap[settings.fontSize] || 1})` }}>
-            {!showBack && <h1 className="zk-large-title" data-screen-title="">{screenTitle}</h1>}
-            {activeSection === null && <div className="zk-subtitle">{APP_SUBTITLE} · {VERSIE}</div>}
-            {activeSection === null && SearchField(searchQuery, setSearchQuery, "Zoek op naam, nummer, medicatie")}
-            {activeSection && !isSettings && SearchField(tabSearchQuery, setTabSearchQuery, `Zoek in ${activeSectionData ? activeSectionData.label : "dit tabblad"}`)}
-          </div>
-
-          {/* Zoekresultaten binnen een tabblad */}
-          {tabSearchResults && (
-            <div className="zk-section" style={{ paddingBottom: "4px" }}>
-              {tabSearchResults.length === 0 ? (
-                <div className="zk-empty" style={{ padding: "14px 0" }}>Geen resultaten in dit tabblad</div>
-              ) : (
-                <div className="zk-list">
-                  {tabSearchResults.map((r, i) => ResultRow(r, i, () => {
-                    if (r.personData) {
-                      skipPersonResetRef.current = true;
-                      setSelectedPerson(r.personData);
-                    } else if (r.loc) {
-                      setLocatie(r.loc);
-                    }
-                    setCollapseTarget(r.collapse ? { title: r.collapse, nonce: Date.now() } : null);
-                    setTabSearchQuery("");
-                  }))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Zoekresultaten over alle tabbladen */}
-          {searchResults && activeSection === null && (
-            <div className="zk-section">
-              {searchResults.length === 0 ? (
-                <div className="zk-empty">Geen resultaten gevonden</div>
-              ) : (
-                <div className="zk-list">
-                  {searchResults.map((r, i) => ResultRow(r, i, () => {
-                    if (r.personData) {
-                      skipPersonResetRef.current = true;
-                      setSelectedPerson(r.personData);
-                      setActiveSection("team");
-                    } else {
-                      if (r.loc) setLocatie(r.loc);
-                      setActiveSection(r.section);
-                    }
-                    setCollapseTarget(r.collapse ? { title: r.collapse, nonce: Date.now() } : null);
-                    setSearchQuery("");
-                  }))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Startscherm */}
-          {activeSection === null && !searchResults && (
-            <div className="zk-section">
-              <button type="button" className="zk-nood" onClick={() => goSection("nood")}>
-                {Icons.alert}
-                <span>Nood & spoednummers</span>
-                <span className="zk-nood-num">{NOODNUMMERS.brand}</span>
-              </button>
-
-              <div className="zk-list" style={{ marginTop: "12px" }}>
-                {SPOEDBUNDELS.map(doc => (
-                  <a key={doc.label} className="zk-row" href={doc.url} target="_blank" rel="noopener noreferrer">
-                    <span className="zk-grow">{doc.label}</span>
-                    <span className="zk-ext" aria-hidden="true">↗</span>
-                  </a>
-                ))}
+      {/* Kop */}
+      <div ref={headRef} className="zk-head" style={{
+        padding: "max(20px, calc(var(--safe-top, 0px) + 8px)) 16px 12px",
+        background: "linear-gradient(180deg, #161B22, #0D1117)",
+        position: "sticky",
+        top: 0,
+        zIndex: 20,
+      }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", marginBottom: "12px" }}>
+          {showBack ? (
+            <button
+              type="button"
+              className="zk-back"
+              onClick={() => goSection(HOME)}
+              style={{
+                background: "none", border: "none", color: "#3498DB", fontSize: "14px", cursor: "pointer",
+                padding: "4px 0", fontFamily: "inherit", display: "flex", alignItems: "center", gap: "4px", flexShrink: 0,
+              }}
+            >
+              ← Terug
+            </button>
+          ) : (
+            <div style={{ minWidth: 0 }}>
+              <div data-screen-title style={{ fontSize: "20px", fontWeight: 900, letterSpacing: "-0.5px", lineHeight: 1 }}>
+                {APP === "calc" ? "Zakkaart Calculator" : "Zakkaart"}
               </div>
-
-              {SECTION_GROUPS.map(group => {
-                const items = group.ids.map(id => SECTIONS.find(s => s.id === id)).filter(Boolean);
-                return (
-                  <div key={group.titel}>
-                    <div className="zk-gh">{group.titel}</div>
-                    {settings.startView === "tiles" ? (
-                      <div className="zk-tiles">
-                        {items.map(section => (
-                          <button key={section.id} type="button" className="zk-tile" onClick={() => goSection(section.id)}>
-                            <span className="zk-ic" style={{ background: section.color }}>{React.cloneElement(section.icon, { width: 19, height: 19 })}</span>
-                            <span className="zk-tile-label">{section.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="zk-list">
-                        {items.map(section => (
-                          <button key={section.id} type="button" className="zk-row has-icon" onClick={() => goSection(section.id)}>
-                            <span className="zk-ic" style={{ background: section.color }}>{React.cloneElement(section.icon, { width: 17, height: 17 })}</span>
-                            <span className="zk-grow">{section.label}</span>
-                            <ChevronRight />
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              <div style={{ fontSize: "11px", color: "#586069", marginTop: "2px", letterSpacing: "0.5px" }}>
+                {APP_SUBTITLE} · {VERSIE}
+              </div>
             </div>
           )}
-
-          {/* Inhoud van een tabblad */}
-          {activeSection && !isSettings && (
-            <div className="zk-section" data-section-content>
-              <CollapseTargetCtx.Provider value={collapseTarget}>
-                {renderContent()}
-              </CollapseTargetCtx.Provider>
-            </div>
-          )}
-          {isSettings && renderSettings()}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+            {showBack && activeSectionData && (
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                <div style={{
+                  width: "30px", height: "30px", borderRadius: "9px",
+                  background: `${activeSectionData.color}20`, border: `1px solid ${activeSectionData.color}40`,
+                  display: "flex", alignItems: "center", justifyContent: "center", color: activeSectionData.color, flexShrink: 0,
+                }}>
+                  {React.cloneElement(activeSectionData.icon, { width: 16, height: 16 })}
+                </div>
+                <span data-screen-title style={{ fontWeight: 700, fontSize: "16px", overflowWrap: "anywhere" }}>{activeSectionData.label}</span>
+              </div>
+            )}
+            {!showBack && (
+              <button type="button" className="zk-gear" aria-label="Instellingen" onClick={() => setSettingsOpen(true)} style={{
+                width: "34px", height: "34px", borderRadius: "10px", flexShrink: 0,
+                background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+                color: "#8b949e", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+              }}>{React.cloneElement(Icons.gear, { width: 18, height: 18 })}</button>
+            )}
+          </div>
         </div>
+
+        {/* Calculator-app: twee tabbladen */}
+        {APP === "calc" && (
+          <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+            {CALC_TABS.map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                className="zk-calc-tab"
+                aria-pressed={activeSection === tab.id}
+                onClick={() => goSection(tab.id)}
+                style={{
+                  flex: 1,
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: "8px",
+                  padding: "11px 10px",
+                  borderRadius: "12px",
+                  border: activeSection === tab.id ? `1px solid ${tab.color}60` : "1px solid rgba(255,255,255,0.08)",
+                  background: activeSection === tab.id ? `${tab.color}18` : "rgba(255,255,255,0.03)",
+                  color: activeSection === tab.id ? tab.color : "#aaa",
+                  fontFamily: "inherit", fontWeight: 700, fontSize: "14px", cursor: "pointer",
+                  transition: "background 0.15s, border-color 0.15s, color 0.15s",
+                }}
+              >
+                {React.cloneElement(tab.icon, { width: 18, height: 18 })}
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {activeSection === null && SearchField(searchQuery, setSearchQuery, "Zoek op naam, nummer, medicatie...")}
+        {activeSection !== null && SearchField(tabSearchQuery, setTabSearchQuery, `Zoek in ${activeSectionData ? activeSectionData.label : "dit tabblad"}...`)}
+
+        {/* Zoekresultaten binnen een tabblad */}
+        {tabSearchResults && (
+          <div className="zk-results" style={{ marginTop: "10px", maxHeight: "55vh", overflowY: "auto" }}>
+            {tabSearchResults.length === 0 ? (
+              <div style={{ textAlign: "center", color: "#586069", padding: "10px", fontSize: "13px" }}>Geen resultaten in dit tabblad</div>
+            ) : (
+              tabSearchResults.map((r, i) => ResultRow(r, i, () => pickTabResult(r)))
+            )}
+          </div>
+        )}
       </div>
 
-      <nav className="zk-tabbar" aria-label="Hoofdnavigatie">
-        {TABS.map(tb => {
-          const on = tb.id === currentTab;
-          return (
-            <button key={String(tb.id)} type="button"
-              className={"zk-tab" + (on ? " is-on" : "") + (tb.id === "nood" ? " is-nood" : "")}
-              aria-current={on ? "page" : undefined}
-              onClick={() => {
-                if (activeSection === tb.id) {
-                  if (scrollRef.current) scrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
-                } else goSection(tb.id);
-              }}>
-              {React.cloneElement(tb.icon, { width: 25, height: 25 })}
-              <span>{tb.label}</span>
+      <div style={{ zoom }}>
+        {/* Zoekresultaten over alle tabbladen */}
+        {searchResults && activeSection === null && (
+          <div className="zk-results" style={{ padding: "0 16px 16px" }}>
+            {searchResults.length === 0 ? (
+              <div style={{ textAlign: "center", color: "#586069", padding: "24px", fontSize: "14px" }}>Geen resultaten gevonden</div>
+            ) : (
+              searchResults.map((r, i) => ResultRow(r, i, () => pickSearchResult(r)))
+            )}
+          </div>
+        )}
+
+        {/* Startscherm */}
+        {activeSection === null && !searchResults && (
+          <div style={{ padding: "0 16px 24px" }}>
+            <button
+              type="button"
+              onClick={() => goSection("nood")}
+              style={{
+                width: "100%", background: "linear-gradient(135deg, #C0392B, #E74C3C)", border: "none", borderRadius: "14px",
+                padding: "16px", cursor: "pointer", marginBottom: "12px", display: "flex", alignItems: "center",
+                justifyContent: "space-between", fontFamily: "inherit", color: "#fff",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                {Icons.alert}
+                <span style={{ fontWeight: 700, fontSize: "16px" }}>Nood & Spoednummers</span>
+              </div>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 900, fontSize: "20px", letterSpacing: "2px" }}>
+                {NOODNUMMERS.brand}
+              </span>
             </button>
-          );
-        })}
-      </nav>
+
+            {/* Spoedbundel AUMC */}
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "10px", marginBottom: "12px" }}>
+              {SPOEDBUNDELS.map((doc, i) => (
+                <a key={i} href={doc.url} target="_blank" rel="noopener noreferrer" style={{
+                  boxSizing: "border-box", background: "rgba(26,188,156,0.12)", border: "1px solid rgba(26,188,156,0.35)",
+                  borderRadius: "10px", padding: "9px 12px", cursor: "pointer", display: "flex", alignItems: "center",
+                  justifyContent: "space-between", gap: "8px", fontFamily: "inherit", color: "#fff", textDecoration: "none",
+                }}>
+                  <span style={{ fontWeight: 600, fontSize: "13px" }}>{doc.label}</span>
+                  <span style={{ color: "#1ABC9C", fontSize: "15px" }}>↗</span>
+                </a>
+              ))}
+            </div>
+
+            {/* Gegroepeerde secties */}
+            {SECTION_GROUPS.map(group => {
+              const items = group.ids.map(id => SECTIONS.find(s => s.id === id)).filter(Boolean);
+              return (
+                <div key={group.titel} style={{ marginTop: "10px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "5px", padding: "0 2px" }}>
+                    <span style={{ width: "4px", height: "14px", borderRadius: "2px", background: group.kleur, flexShrink: 0 }} />
+                    <span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase", color: "#8b949e" }}>{group.titel}</span>
+                  </div>
+                  {settings.startView === "list" ? (
+                    <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "14px", overflow: "hidden" }}>
+                      {items.map((section, si) => (
+                        <button key={section.id} type="button" className="zk-tile" onClick={() => goSection(section.id)} style={{
+                          width: "100%", display: "flex", alignItems: "center", gap: "12px", padding: "9px 12px",
+                          background: "none", border: "none", borderTop: si ? "1px solid rgba(255,255,255,0.06)" : "none",
+                          cursor: "pointer", fontFamily: "inherit", color: "#fff", textAlign: "left",
+                        }}>
+                          <span style={{
+                            width: "32px", height: "32px", borderRadius: "10px", background: `${section.color}20`, border: `1px solid ${section.color}40`,
+                            display: "flex", alignItems: "center", justifyContent: "center", color: section.color, flexShrink: 0,
+                          }}>{React.cloneElement(section.icon, { width: 17, height: 17 })}</span>
+                          <span style={{ flex: 1, fontWeight: 600, fontSize: "14px" }}>{section.label}</span>
+                          <span style={{ color: "#555", fontSize: "18px" }}>›</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px" }}>
+                      {items.map(section => (
+                        <button
+                          key={section.id}
+                          type="button"
+                          className="zk-tile"
+                          onClick={() => goSection(section.id)}
+                          style={{
+                            background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "14px",
+                            padding: "12px 6px 10px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center",
+                            gap: "8px", fontFamily: "inherit", color: "#fff", transition: "background 0.15s, transform 0.1s",
+                          }}
+                        >
+                          <div style={{
+                            width: "44px", height: "44px", borderRadius: "13px", background: `${section.color}20`, border: `1px solid ${section.color}40`,
+                            display: "flex", alignItems: "center", justifyContent: "center", color: section.color, flexShrink: 0,
+                          }}>
+                            {React.cloneElement(section.icon, { width: 22, height: 22 })}
+                          </div>
+                          <span style={{ fontWeight: 600, fontSize: "11.5px", lineHeight: 1.25, textAlign: "center", overflowWrap: "anywhere" }}>{section.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {APP === "info" && (
+              <div style={{ textAlign: "center", marginTop: "20px" }}>
+                <a href="./calculator.html" style={{ fontSize: "12px", color: "#555", textDecoration: "none" }}>
+                  {t("Rekenhulp & medicatie nodig? → Open de Zakkaart Calculator", "Need the calculator & medication tables? → Open the Zakkaart Calculator")}
+                </a>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Inhoud van een tabblad */}
+        {activeSection !== null && (
+          <div data-section-content style={{ padding: "0 16px 32px" }}>
+            <CollapseTargetCtx.Provider value={collapseTarget}>
+              {renderContent()}
+            </CollapseTargetCtx.Provider>
+            {APP === "calc" && (
+              <div style={{ textAlign: "center", marginTop: "24px" }}>
+                <a href="./info.html" style={{ fontSize: "12px", color: "#555", textDecoration: "none" }}>← Naar de Zakkaart-informatie-app</a>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {renderSettings()}
     </div>
   );
 }
