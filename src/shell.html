@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<!-- GEGENEREERD door build.mjs — niet hier wijzigen maar in src/ (zie README.md) -->
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="{{SHORT}}" />
+  <meta name="theme-color" content="#0D1117" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" type="image/png" href="{{ICON}}" />
+  <link rel="apple-touch-icon" href="{{TOUCH}}" />
+  <link rel="manifest" href="{{MANIFEST}}" />
+  <title>{{TITLE}}</title>
+  <style>
+    /* Lettertypen meegeleverd (SIL Open Font License, zie fonts/), zodat ze ook offline werken */
+    @font-face { font-family: "DM Sans"; font-style: normal; font-display: swap; font-weight: 100 1000; src: url(fonts/dm-sans-latin-wght-normal.woff2) format("woff2-variations");
+      unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+    @font-face { font-family: "DM Sans"; font-style: normal; font-display: swap; font-weight: 100 1000; src: url(fonts/dm-sans-latin-ext-wght-normal.woff2) format("woff2-variations");
+      unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+    @font-face { font-family: "JetBrains Mono"; font-style: normal; font-display: swap; font-weight: 100 800; src: url(fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2-variations");
+      unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+    @font-face { font-family: "JetBrains Mono"; font-style: normal; font-display: swap; font-weight: 100 800; src: url(fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format("woff2-variations");
+      unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+
+    :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: #0D1117; overflow: hidden; }
+    body { font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #fff; -webkit-text-size-adjust: 100%; }
+    #root { height: 100%; }
+    button, input { font-family: inherit; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type=search] { -webkit-appearance: none; appearance: none; }
+    input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; }
+    input::placeholder { color: #586069; }
+    .picker-scroll::-webkit-scrollbar { display: none; }
+    .picker-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+    .zk-app::-webkit-scrollbar { display: none; }
+    .zk-app { scrollbar-width: none; -ms-overflow-style: none; padding-bottom: var(--safe-bottom); }
+    .zk-tile:active { transform: scale(0.96); }
+    :focus-visible { outline: 2px solid #3498DB; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <script>
+    // Houdt de omgeving zelf al ruimte vrij voor de statusbalk (zoals een preview in de Claude-app)? Dan niet nog eens.
+    (function () {
+      try {
+        var cs = getComputedStyle(document.documentElement);
+        if (parseFloat(cs.paddingTop) > 0) document.documentElement.style.setProperty('--safe-top', '0px');
+        if (parseFloat(cs.paddingBottom) > 0) document.documentElement.style.setProperty('--safe-bottom', '0px');
+      } catch (e) {}
+    })();
+  </script>
+  <div id="root"></div>
+  <!-- ====== Toegangsbeveiliging (eenvoudige drempel, geen echte beveiliging) ====== -->
+  <div id="auth-gate" style="position:fixed;inset:0;z-index:99999;background:#0D1117;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <form id="auth-form" style="width:100%;max-width:340px;padding:24px;text-align:center;">
+      <div style="font-size:46px;font-weight:700;color:#fff;letter-spacing:2px;margin-bottom:8px;">{{GATE_MARK}}</div>
+      <div style="color:#8b949e;font-size:14px;margin-bottom:24px;">{{GATE_SUB}}</div>
+      <input id="auth-pass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Wachtwoord" aria-label="Wachtwoord"
+        style="width:100%;box-sizing:border-box;padding:13px 14px;border-radius:10px;border:1px solid #30363d;background:#161b22;color:#fff;font-size:16px;outline:none;" />
+      <div id="auth-error" role="alert" style="color:#f85149;font-size:13px;min-height:18px;margin-top:8px;">&nbsp;</div>
+      <button type="submit" style="width:100%;margin-top:4px;padding:13px;border:none;border-radius:10px;background:#1ABC9C;color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Openen</button>
+    </form>
+  </div>
+  <script>
+    (function () {
+      var GATE_KEY = '{{GATE_KEY}}';
+      // SHA-256 van het wachtwoord (de platte tekst staat NIET in dit bestand)
+      var PASS_HASH = '{{PASS_HASH}}';
+      var gate = document.getElementById('auth-gate');
+      var form = document.getElementById('auth-form');
+      var input = document.getElementById('auth-pass');
+      var err = document.getElementById('auth-error');
+
+      function unlock() {
+        gate.parentNode && gate.parentNode.removeChild(gate);
+      }
+      try { if (localStorage.getItem(GATE_KEY) === '1') { unlock(); return; } } catch (e) {}
+
+      async function sha256(text) {
+        var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map(function (b) {
+          return b.toString(16).padStart(2, '0');
+        }).join('');
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        // spaties voor of achter het wachtwoord negeren (toetsenborden voegen die soms toe)
+        var h = await sha256(input.value.trim());
+        if (h === PASS_HASH) {
+          try { localStorage.setItem(GATE_KEY, '1'); } catch (e2) {}
+          unlock();
+        } else {
+          err.textContent = 'Onjuist wachtwoord. Let op hoofdletters en leestekens.';
+          input.value = '';
+          input.focus();
+        }
+      });
+      input.focus();
+    })();
+  </script>
+  <!-- ====== Einde toegangsbeveiliging ====== -->
+{{SCRIPTS}}
+  <script>
+    // Offline werken: registreer de service worker (alleen op een echte https-site of lokaal bij testen)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
